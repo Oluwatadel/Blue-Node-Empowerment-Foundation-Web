@@ -1150,9 +1150,10 @@ export function AdminDashboard({
                 title={isSidebarOpen ? "Close menu" : isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 onClick={toggleSidebar}
               >
-                <span aria-hidden="true" />
-                <span aria-hidden="true" />
-                <span aria-hidden="true" />
+                <svg className="admin-toolbar-menu-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+                  <path d="M9 4v16M13 9h4M13 12h4M13 15h4" />
+                </svg>
               </button>
               {installPrompt ? (
                 <button type="button" className="admin-toolbar-install" onClick={onInstallApp}>

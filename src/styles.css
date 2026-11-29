@@ -1594,6 +1594,30 @@ main,
 .admin-toolbar-menu:hover { background: #f5f7fa; }
 .admin-toolbar-menu:focus-visible { outline: 2px solid #2167c9; outline-offset: 2px; }
 
+.admin-toolbar-menu {
+  width: 42px;
+  height: 42px;
+  border-color: rgba(255, 255, 255, .64);
+  border-radius: 10px;
+  background: rgba(239, 247, 255, .68);
+  box-shadow: 0 4px 14px rgba(12, 42, 87, .1), inset 0 1px rgba(255, 255, 255, .8);
+  backdrop-filter: blur(12px);
+  transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.admin-toolbar-menu-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.admin-toolbar-menu:hover {
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 6px 18px rgba(12, 42, 87, .16), inset 0 1px rgba(255, 255, 255, .9);
+  transform: translateY(-1px);
+}
+
+.admin-toolbar-menu:active { transform: translateY(0); }
+
 .admin-login-install-wrap {
   display: grid;
   justify-items: start;
