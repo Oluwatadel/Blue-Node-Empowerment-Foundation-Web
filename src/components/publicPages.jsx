@@ -709,7 +709,7 @@ export function VolunteerPage({ onSubmitVolunteer }) {
               />
             </label>
             <label className="volunteer-photo-field">
-              Profile photo (JPG, PNG, or WebP; up to 5 MB)
+              Profile photo (JPG, PNG, or WebP; up to 3 MB)
               <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={handlePhotoChange} required={!formState.photoUrl} />
               {photoState.note ? <span className={`volunteer-photo-status ${photoState.status}`}>{photoState.note}</span> : null}
               {formState.photoUrl ? <img className="volunteer-photo-preview" src={formState.photoUrl} alt="Volunteer profile preview" /> : null}

@@ -125,7 +125,7 @@ If you want the schema created manually instead of by the API, run [migrations/0
 
 ### Volunteer photos and profiles
 
-Volunteer application photos are uploaded to Cloudinary using a short-lived signature created by the server. Create a Cloudinary upload preset named `bluenode_volunteer_photos` with **Signed** signing mode, allowed formats `jpg`, `png`, and `webp`, and a 5 MB maximum file size. The application supplies the `bluenode/volunteers` folder.
+Volunteer application photos are sent to a server endpoint that validates the file and uploads it to Cloudinary using a server-side signature. No Cloudinary upload preset is required. Photos are limited to JPG, PNG, or WebP and 3 MB; the application stores them in the `bluenode/volunteers` folder.
 
 Add these server environment variables to local `.env` and Vercel project settings:
 
@@ -133,7 +133,6 @@ Add these server environment variables to local `.env` and Vercel project settin
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
-CLOUDINARY_UPLOAD_PRESET=bluenode_volunteer_photos
 ADMIN_USERNAME=choose_a_username
 ADMIN_PASSWORD=replace_with_a_long_unique_password
 ADMIN_SESSION_SECRET=replace_with_a_random_64_character_hex_secret

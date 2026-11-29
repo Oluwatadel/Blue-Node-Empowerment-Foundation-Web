@@ -115,26 +115,23 @@ export async function uploadVolunteerPhoto(file) {
   if (!allowedTypes.includes(file?.type)) {
     throw new Error("Choose a JPG, PNG, or WebP photo.");
   }
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("The photo must be 5 MB or smaller.");
+  if (file.size > 3 * 1024 * 1024) {
+    throw new Error("The photo must be 3 MB or smaller.");
   }
 
-  const signature = await requestJson("/api/cloudinary-signature", { method: "POST" });
-  const data = new FormData();
-  data.append("file", file);
-  data.append("api_key", signature.apiKey);
-  data.append("timestamp", String(signature.timestamp));
-  data.append("folder", signature.folder);
-  data.append("upload_preset", signature.uploadPreset);
-  data.append("signature", signature.signature);
-
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${signature.cloudName}/image/upload`, {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  const result = await requestJson("/api/cloudinary-upload", {
     method: "POST",
-    body: data
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mimeType: file.type, base64: btoa(binary) })
   });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.secure_url) {
-    throw new Error(result?.error?.message || "The photo could not be uploaded. Please try again.");
+  if (!result.photoUrl) {
+    throw new Error("The photo could not be uploaded. Please try again.");
   }
-  return result.secure_url;
+  return result.photoUrl;
 }

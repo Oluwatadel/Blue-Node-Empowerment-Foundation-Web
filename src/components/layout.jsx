@@ -59,20 +59,34 @@ export function SiteHeader({ activeNavRoute, mobileNavOpen, onToggleMobileNav, i
 
 export function SocialFooter({ socialLinks }) {
   const year = new Date().getFullYear();
+  const socialOrder = ["email", "facebook", "instagram", "linkedin", "tiktok", "x", "youtube", "whatsapp"];
+  const orderedSocialLinks = [...socialLinks].sort((left, right) => {
+    const leftIndex = socialOrder.indexOf(String(left.icon || "").toLowerCase());
+    const rightIndex = socialOrder.indexOf(String(right.icon || "").toLowerCase());
+    return (leftIndex < 0 ? socialOrder.length : leftIndex) - (rightIndex < 0 ? socialOrder.length : rightIndex);
+  });
+  const footerNavItems = navItems.filter((item) => ["home", "about", "programs", "impact", "contact"].includes(item.route));
 
   return (
     <footer className="site-footer" id="socials">
-      <div className="footer-copy">
-        <p className="section-kicker">{footerContent.eyebrow}</p>
-        <h2>{footerContent.title}</h2>
-        <p>{footerContent.description}</p>
+      <div className="footer-brand">
+        <img src="/assets/images/logo.PNG" alt="" className="footer-brand-logo" />
+        <div>
+          <strong>{footerContent.copyrightPrefix}</strong>
+          <p>Empowering people, strengthening communities and creating lasting impact.</p>
+        </div>
       </div>
 
-      <div className="social-grid">
-        {socialLinks.map((link) => (
+      <div className="footer-connect-heading">
+        <h2>Connect with Us</h2>
+        <span aria-hidden="true" />
+      </div>
+
+      <div className="social-grid footer-social-grid">
+        {orderedSocialLinks.map((link) => (
           <a
             key={link.id || link.name}
-            className="social-card"
+            className={`social-card footer-social-card social-${String(link.icon || "link").toLowerCase()}`}
             href={link.href}
             target={isExternalLink(link.href) ? "_blank" : undefined}
             rel={isExternalLink(link.href) ? "noreferrer" : undefined}
@@ -87,6 +101,10 @@ export function SocialFooter({ socialLinks }) {
           </a>
         ))}
       </div>
+
+      <nav className="footer-nav" aria-label="Footer">
+        {footerNavItems.map((item) => <a key={item.route} href={item.href}>{item.label}</a>)}
+      </nav>
 
       <div className="footer-meta">
         <p>&copy; {year} {footerContent.copyrightPrefix}. All rights reserved.</p>

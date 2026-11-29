@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import contentHandler from "./api/content.js";
 import messagesHandler from "./api/messages.js";
 import volunteersHandler from "./api/volunteers.js";
-import cloudinarySignatureHandler from "./api/cloudinary-signature.js";
+import cloudinaryUploadHandler from "./api/cloudinary-upload.js";
 import adminSessionHandler from "./api/admin-session.js";
 
 export default defineConfig(({ mode }) => {
@@ -13,7 +13,6 @@ export default defineConfig(({ mode }) => {
     "CLOUDINARY_CLOUD_NAME",
     "CLOUDINARY_API_KEY",
     "CLOUDINARY_API_SECRET",
-    "CLOUDINARY_UPLOAD_PRESET",
     "ADMIN_USERNAME",
     "ADMIN_PASSWORD",
     "ADMIN_SESSION_SECRET"
@@ -31,7 +30,7 @@ export default defineConfig(({ mode }) => {
             "/api/content": contentHandler,
             "/api/messages": messagesHandler,
             "/api/volunteers": volunteersHandler,
-            "/api/cloudinary-signature": cloudinarySignatureHandler,
+            "/api/cloudinary-upload": cloudinaryUploadHandler,
             "/api/admin-session": adminSessionHandler
           };
 
