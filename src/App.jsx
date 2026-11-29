@@ -83,11 +83,39 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [volunteers, setVolunteers] = useState([]);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [adminError, setAdminError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [editingEvent, setEditingEvent] = useState(null);
   const [contentSource, setContentSource] = useState("local");
   const [isContentReady, setIsContentReady] = useState(false);
+
+  useEffect(() => {
+    function captureInstallPrompt(event) {
+      event.preventDefault();
+      setInstallPrompt(event);
+    }
+    function clearInstallPrompt() {
+      setInstallPrompt(null);
+    }
+    window.addEventListener("beforeinstallprompt", captureInstallPrompt);
+    window.addEventListener("appinstalled", clearInstallPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
+      window.removeEventListener("appinstalled", clearInstallPrompt);
+    };
+  }, []);
+
+  async function handleInstallAdminApp() {
+    if (!installPrompt) {
+      setShowInstallHelp((current) => !current);
+      return;
+    }
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  }
 
   const selectedProgram = useMemo(() => getSelectedProgram(window.location.pathname, programs), [programs, route]);
   const selectedEvent = useMemo(() => getSelectedEvent(window.location.pathname, events), [events, route]);
@@ -616,6 +644,8 @@ export default function App() {
     if (route === "admin") {
       return isAdminAuthenticated ? (
         <AdminDashboard
+          installPrompt={installPrompt}
+          onInstallApp={handleInstallAdminApp}
           events={events}
           programs={programs}
           socialLinks={socialLinks}
@@ -647,7 +677,13 @@ export default function App() {
           saveError={saveError}
         />
       ) : (
-        <AdminLogin onLogin={handleAdminLogin} error={adminError} />
+        <AdminLogin
+          onLogin={handleAdminLogin}
+          error={adminError}
+          installPrompt={installPrompt}
+          showInstallHelp={showInstallHelp}
+          onInstallApp={handleInstallAdminApp}
+        />
       );
     }
 

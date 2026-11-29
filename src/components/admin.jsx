@@ -105,7 +105,7 @@ function AdminSectionIcon({ name }) {
   );
 }
 
-export function AdminLogin({ onLogin, error }) {
+export function AdminLogin({ onLogin, error, installPrompt, showInstallHelp, onInstallApp }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -129,6 +129,17 @@ export function AdminLogin({ onLogin, error }) {
             <p className="page-intro">
               Access the content management area to publish events, update timelines, and keep the Blue Node website accurate.
             </p>
+
+            <div className="admin-login-install-wrap">
+              <button type="button" className="admin-login-install" onClick={onInstallApp}>
+                {installPrompt ? "Install admin app" : "How to install admin app"}
+              </button>
+              {showInstallHelp ? (
+                <p className="admin-login-install-help" role="status">
+                  Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On iPhone or iPad, use Share, then Add to Home Screen.
+                </p>
+              ) : null}
+            </div>
 
             <div className="admin-login-highlights" aria-hidden="true">
               <span>Events</span>
@@ -233,7 +244,9 @@ export function AdminDashboard({
   onDeleteVolunteer,
   editingEvent,
   setEditingEvent,
-  saveError
+  saveError,
+  installPrompt,
+  onInstallApp
 }) {
   const emptyEventForm = {
     id: "",
@@ -307,7 +320,6 @@ export function AdminDashboard({
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [pendingUserOrder, setPendingUserOrder] = useState(null);
   const [isSavingUserOrder, setIsSavingUserOrder] = useState(false);
@@ -477,15 +489,6 @@ export function AdminDashboard({
   }, []);
 
   useEffect(() => {
-    function handleInstallPrompt(event) {
-      event.preventDefault();
-      setInstallPrompt(event);
-    }
-    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
-  }, []);
-
-  useEffect(() => {
     function handlePointerDown(event) {
       if (!isProfileMenuOpen) {
         return;
@@ -537,13 +540,6 @@ export function AdminDashboard({
       return;
     }
     setIsSidebarCollapsed((current) => !current);
-  }
-
-  async function installDashboardApp() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
   }
 
   function toggleProfileMenu() {
@@ -1109,24 +1105,14 @@ export function AdminDashboard({
           <button type="button" className="admin-sidebar-close" aria-label="Close admin menu" onClick={() => setIsSidebarOpen(false)}>×</button>
           <div className="admin-sidebar-brand">
             <img src="/assets/images/logo.PNG" alt="Blue Node Foundation" className="admin-sidebar-logo" />
-            <div>
-              <p className="section-kicker">Blue Node</p>
-              <h2>Admin</h2>
+            <div className="admin-sidebar-brand-copy">
+              <strong>Blue Node</strong>
+              <span>Administration</span>
             </div>
           </div>
 
-          <div className="admin-profile-card">
-            <div className="admin-profile-avatar" aria-hidden="true">
-              BN
-            </div>
-            <div className="admin-profile-copy">
-              <strong>Blue Node Admin</strong>
-              <span>Premium user</span>
-            </div>
-          </div>
-
-          <p className="admin-menu-label">Main Menu</p>
           <nav className="admin-nav" aria-label="Admin sections">
+            <p className="admin-menu-label">Workspace</p>
             {adminSections.map((section) => (
               <button
                 key={section.id}
@@ -1139,12 +1125,18 @@ export function AdminDashboard({
                 <AdminSectionIcon name={section.icon} />
                 <span className="admin-nav-label">{section.label}</span>
                 {section.badge ? <span className="admin-nav-badge">{section.badge}</span> : null}
-                <span className="admin-nav-arrow" aria-hidden="true">
-                  {">"}
-                </span>
               </button>
             ))}
           </nav>
+          <div className="admin-sidebar-footer">
+            <div className="admin-profile-card">
+              <div className="admin-profile-avatar" aria-hidden="true">BN</div>
+              <div className="admin-profile-copy">
+                <strong>Blue Node Admin</strong>
+                <span>Administrator</span>
+              </div>
+            </div>
+          </div>
         </aside>
 
         <div className="admin-dashboard">
@@ -1158,12 +1150,12 @@ export function AdminDashboard({
                 title={isSidebarOpen ? "Close menu" : isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 onClick={toggleSidebar}
               >
-                <span />
-                <span />
-                <span />
+                <span aria-hidden="true" />
+                <span aria-hidden="true" />
+                <span aria-hidden="true" />
               </button>
               {installPrompt ? (
-                <button type="button" className="admin-toolbar-install" onClick={installDashboardApp}>
+                <button type="button" className="admin-toolbar-install" onClick={onInstallApp}>
                   Install app
                 </button>
               ) : null}

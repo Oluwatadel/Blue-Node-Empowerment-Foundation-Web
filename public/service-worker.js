@@ -1,4 +1,4 @@
-const SHELL_CACHE = "bluenode-shell-v1";
+const SHELL_CACHE = "bluenode-shell-v2";
 const SHELL_FILES = ["/index.html", "/manifest.webmanifest", "/assets/images/Bluenode.jpg"];
 
 self.addEventListener("install", (event) => {
