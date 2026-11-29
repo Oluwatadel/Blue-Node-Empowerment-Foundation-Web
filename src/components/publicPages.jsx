@@ -17,6 +17,7 @@ import {
   sortTeamEntries
 } from "../lib/siteUtils.js";
 import { AutoPlayCarousel, Countdown, DriveImage, ManagedImage, PageShell, SocialIcon } from "./shared.jsx";
+import { fetchVolunteerProfile, uploadVolunteerPhoto } from "../lib/contentApi.js";
 
 function normalizeUsersForView(users = [], portfolios = []) {
   const normalizedPortfolios = normalizePortfolioCategories(portfolios);
@@ -151,12 +152,16 @@ function UpcomingEventsSection({ events }) {
 }
 
 function HomeTeamSection({ users, portfolios, onOpenTeamPage }) {
+  const [activeSlide, setActiveSlide] = useState(0);
+
   if (!Array.isArray(users) || users.length === 0) {
     return null;
   }
 
   const featuredUsers = sortTeamEntries(users, portfolios).slice(0, 4);
   const showSeeMoreButton = users.length > featuredUsers.length;
+  const showPrevious = () => setActiveSlide((current) => (current === 0 ? featuredUsers.length - 1 : current - 1));
+  const showNext = () => setActiveSlide((current) => (current + 1) % featuredUsers.length);
 
   return (
     <section className="section-shell home-team-preview">
@@ -165,9 +170,33 @@ function HomeTeamSection({ users, portfolios, onOpenTeamPage }) {
         <h2>Meet the people leading the work behind Blue Node.</h2>
       </div>
 
-      <div className="home-team-grid team-grid">
-        {featuredUsers.map((entry) => (
-          <TeamCard key={entry.id || entry.user?.name || entry.name} entry={entry} />
+      <div className="home-team-carousel" aria-label="Blue Node leadership">
+        <button type="button" className="home-team-arrow" onClick={showPrevious} aria-label="Show previous team member">
+          <span aria-hidden="true">‹</span>
+        </button>
+        <div className="home-team-viewport">
+          <div className="home-team-track" style={{ transform: `translateX(-${activeSlide * 100}%)` }}>
+            {featuredUsers.map((entry, index) => (
+              <div className="home-team-slide" key={entry.id || entry.user?.name || entry.name} aria-hidden={index !== activeSlide}>
+                <TeamCard entry={entry} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <button type="button" className="home-team-arrow" onClick={showNext} aria-label="Show next team member">
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div className="home-team-pagination" aria-label="Choose a team member">
+        {featuredUsers.map((entry, index) => (
+          <button
+            type="button"
+            key={entry.id || entry.user?.name || entry.name}
+            className={index === activeSlide ? "home-team-dot active" : "home-team-dot"}
+            aria-label={`Show ${entry.user?.name || entry.name}`}
+            aria-current={index === activeSlide ? "true" : undefined}
+            onClick={() => setActiveSlide(index)}
+          />
         ))}
       </div>
 
@@ -518,9 +547,28 @@ export function VolunteerPage({ onSubmitVolunteer }) {
     name: "",
     location: "",
     phoneNumber: "",
-    email: ""
+    email: "",
+    photoUrl: "",
+    publicProfileConsent: false
   });
   const [submissionState, setSubmissionState] = useState({ status: "idle", note: "" });
+  const [photoState, setPhotoState] = useState({ status: "idle", note: "" });
+
+  async function handlePhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setPhotoState({ status: "uploading", note: "Uploading photo..." });
+    setFormState((current) => ({ ...current, photoUrl: "" }));
+    try {
+      const photoUrl = await uploadVolunteerPhoto(file);
+      setFormState((current) => ({ ...current, photoUrl }));
+      setPhotoState({ status: "success", note: "Photo uploaded." });
+    } catch (error) {
+      setPhotoState({ status: "error", note: error instanceof Error ? error.message : "Photo upload failed." });
+      event.target.value = "";
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -537,6 +585,8 @@ export function VolunteerPage({ onSubmitVolunteer }) {
         location: formState.location.trim(),
         phoneNumber: formState.phoneNumber.trim(),
         email: formState.email.trim(),
+        photoUrl: formState.photoUrl,
+        publicProfileConsent: formState.publicProfileConsent,
         createdAt: new Date().toISOString()
       });
 
@@ -544,11 +594,14 @@ export function VolunteerPage({ onSubmitVolunteer }) {
         name: "",
         location: "",
         phoneNumber: "",
-        email: ""
+        email: "",
+        photoUrl: "",
+        publicProfileConsent: false
       });
+      setPhotoState({ status: "idle", note: "" });
       setSubmissionState({
         status: "success",
-        note: "Thank you for applying. Our team will review your details and reach out soon."
+        note: "Thank you for applying. Your profile will be published only if an admin activates it."
       });
     } catch (error) {
       setSubmissionState({
@@ -655,16 +708,78 @@ export function VolunteerPage({ onSubmitVolunteer }) {
                 required
               />
             </label>
+            <label className="volunteer-photo-field">
+              Profile photo (JPG, PNG, or WebP; up to 5 MB)
+              <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={handlePhotoChange} required={!formState.photoUrl} />
+              {photoState.note ? <span className={`volunteer-photo-status ${photoState.status}`}>{photoState.note}</span> : null}
+              {formState.photoUrl ? <img className="volunteer-photo-preview" src={formState.photoUrl} alt="Volunteer profile preview" /> : null}
+            </label>
+            <label className="volunteer-consent-field">
+              <input
+                type="checkbox"
+                checked={formState.publicProfileConsent}
+                onChange={(event) => setFormState((current) => ({ ...current, publicProfileConsent: event.target.checked }))}
+                required
+              />
+              <span>I agree that my name, photo, volunteer ID, and assigned position may appear on a public profile if Blue Node activates my volunteer record. My contact details will not appear on that page.</span>
+            </label>
             {submissionState.note ? (
               <p className={submissionState.status === "error" ? "contact-form-status error" : "contact-form-status"}>
                 {submissionState.note}
               </p>
             ) : null}
             <button type="submit" className="submit-btn">
-              {submissionState.status === "sending" ? "Submitting..." : "Apply to Volunteer"}
+              {submissionState.status === "sending" ? "Submitting..." : photoState.status === "uploading" ? "Uploading photo..." : "Apply to Volunteer"}
             </button>
           </form>
         </div>
+      </section>
+    </main>
+  );
+}
+
+export function VolunteerProfilePage({ profileToken }) {
+  const [state, setState] = useState({ status: "loading", volunteer: null });
+
+  useEffect(() => {
+    let current = true;
+    fetchVolunteerProfile(profileToken)
+      .then(({ volunteer }) => {
+        if (current) setState({ status: "ready", volunteer });
+      })
+      .catch(() => {
+        if (current) setState({ status: "inactive", volunteer: null });
+      });
+    return () => { current = false; };
+  }, [profileToken]);
+
+  if (state.status === "loading") {
+    return <main className="page-main"><section className="page-heading"><p>Loading volunteer profile…</p></section></main>;
+  }
+  if (state.status !== "ready" || !state.volunteer) {
+    return <PageShell kicker="Volunteer profile" title="This profile is not active." body="The volunteer profile may be pending, paused, or unavailable. Contact Blue Node Foundation for help." />;
+  }
+
+  const volunteer = state.volunteer;
+  const profileUrl = `${window.location.origin}/volunteer/${profileToken}`;
+  return (
+    <main className="page-main volunteer-profile-page">
+      <section className="section-shell page-section">
+        <div className={`volunteer-id-card volunteer-id-card-${volunteer.cardTemplate || "classic"}`}>
+          <img className="volunteer-id-photo" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+          <div className="volunteer-id-copy">
+            <span>BLUE NODE FOUNDATION</span>
+            <strong>{volunteer.name}</strong>
+            <b>{volunteer.position}</b>
+            <small>{volunteer.volunteerCode}</small>
+          </div>
+          <img
+            className="volunteer-id-qr"
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(profileUrl)}`}
+            alt="Scan to open this volunteer's profile"
+          />
+        </div>
+        <p className="volunteer-profile-caption">Scan the QR code to verify this active volunteer profile.</p>
       </section>
     </main>
   );

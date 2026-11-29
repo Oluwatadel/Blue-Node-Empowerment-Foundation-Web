@@ -65,6 +65,24 @@ CREATE TABLE IF NOT EXISTS volunteers (
   location TEXT NOT NULL,
   phone_number TEXT NOT NULL DEFAULT '',
   email TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'new',
+  status TEXT NOT NULL DEFAULT 'pending',
+  photo_url TEXT NOT NULL DEFAULT '',
+  volunteer_code TEXT NOT NULL DEFAULT '',
+  position TEXT NOT NULL DEFAULT '',
+  profile_token TEXT NOT NULL DEFAULT '',
+  card_template TEXT NOT NULL DEFAULT 'classic',
+  public_profile_consent BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TEXT NOT NULL
 );
+
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS volunteer_code TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS position TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS profile_token TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS card_template TEXT NOT NULL DEFAULT 'classic';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS public_profile_consent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE IF EXISTS volunteers ALTER COLUMN status SET DEFAULT 'pending';
+
+UPDATE volunteers SET profile_token = gen_random_uuid()::text WHERE profile_token = '';
+CREATE UNIQUE INDEX IF NOT EXISTS volunteers_profile_token_unique ON volunteers (profile_token);
+CREATE UNIQUE INDEX IF NOT EXISTS volunteers_code_unique ON volunteers (volunteer_code) WHERE volunteer_code <> '';

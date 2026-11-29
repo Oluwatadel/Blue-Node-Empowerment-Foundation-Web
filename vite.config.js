@@ -3,11 +3,22 @@ import react from "@vitejs/plugin-react";
 import contentHandler from "./api/content.js";
 import messagesHandler from "./api/messages.js";
 import volunteersHandler from "./api/volunteers.js";
+import cloudinarySignatureHandler from "./api/cloudinary-signature.js";
+import adminSessionHandler from "./api/admin-session.js";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  if (env.DATABASE_URL && !process.env.DATABASE_URL) {
-    process.env.DATABASE_URL = env.DATABASE_URL;
+  for (const key of [
+    "DATABASE_URL",
+    "CLOUDINARY_CLOUD_NAME",
+    "CLOUDINARY_API_KEY",
+    "CLOUDINARY_API_SECRET",
+    "CLOUDINARY_UPLOAD_PRESET",
+    "ADMIN_USERNAME",
+    "ADMIN_PASSWORD",
+    "ADMIN_SESSION_SECRET"
+  ]) {
+    if (env[key] && !process.env[key]) process.env[key] = env[key];
   }
 
   return {
@@ -19,7 +30,9 @@ export default defineConfig(({ mode }) => {
           const routes = {
             "/api/content": contentHandler,
             "/api/messages": messagesHandler,
-            "/api/volunteers": volunteersHandler
+            "/api/volunteers": volunteersHandler,
+            "/api/cloudinary-signature": cloudinarySignatureHandler,
+            "/api/admin-session": adminSessionHandler
           };
 
           server.middlewares.use(async (request, response, next) => {

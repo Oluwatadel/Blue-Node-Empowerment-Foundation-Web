@@ -123,6 +123,24 @@ On Vercel:
 
 If you want the schema created manually instead of by the API, run [migrations/001_init.sql](./migrations/001_init.sql) in Neon before first deploy.
 
+### Volunteer photos and profiles
+
+Volunteer application photos are uploaded to Cloudinary using a short-lived signature created by the server. Create a Cloudinary upload preset named `bluenode_volunteer_photos` with **Signed** signing mode, allowed formats `jpg`, `png`, and `webp`, and a 5 MB maximum file size. The application supplies the `bluenode/volunteers` folder.
+
+Add these server environment variables to local `.env` and Vercel project settings:
+
+```env
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+CLOUDINARY_UPLOAD_PRESET=bluenode_volunteer_photos
+ADMIN_USERNAME=choose_a_username
+ADMIN_PASSWORD=replace_with_a_long_unique_password
+ADMIN_SESSION_SECRET=replace_with_a_random_64_character_hex_secret
+```
+
+Keep `CLOUDINARY_API_SECRET`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` on the server; do not prefix them with `VITE_` or place them in frontend code. Set a new admin password and a random session secret. The admin session is stored in an HttpOnly cookie and expires after 12 hours. Run `npm run migrate` after adding the volunteer profile columns. Applicants must consent to a public profile; their page and QR card show only when an admin assigns a volunteer ID and position and sets the status to Active. Deactivating the record disables its public profile link.
+
 ## Developer
 
 Developed by Airis.

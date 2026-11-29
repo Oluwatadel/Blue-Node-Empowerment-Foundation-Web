@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { getPool } from "./_db.js";
+import { verifyAdminSession } from "./_auth.js";
 
 function sendJson(res, statusCode, data) {
   const payload = JSON.stringify(data);
@@ -222,6 +223,10 @@ export default async function handler(req, res) {
     }
 
     if (method === "PUT") {
+      if (!verifyAdminSession(req)) {
+        sendError(res, 401, "Admin sign-in required", "unauthorized");
+        return;
+      }
       const body = await readJsonBody(req);
       const content = await replaceContent(pool, body);
       sendJson(res, 200, content);

@@ -1,12 +1,9 @@
-export const ADMIN_USERNAME = "admin";
-export const ADMIN_PASSWORD = "bluenode2026";
 export const EVENTS_STORAGE_KEY = "bluenode-upcoming-events";
 export const PROGRAMS_STORAGE_KEY = "bluenode-programs";
 export const SOCIAL_LINKS_STORAGE_KEY = "bluenode-social-links";
 export const USERS_STORAGE_KEY = "bluenode-users";
 export const PORTFOLIOS_STORAGE_KEY = "bluenode-portfolios";
 export const VOLUNTEERS_STORAGE_KEY = "bluenode-volunteers";
-export const ADMIN_SESSION_KEY = "bluenode-admin-auth";
 export const HOME_HERO_IMAGE_ID = "1BPdzTrpajXolvDUkDgVBZmLxW7VLiqiG";
 export const VOLUNTEER_HERO_IMAGE_ID = "1lU4ZkR8GGl8MnZe1WmQcCVXLpHPbkVIg";
 export const socialIconOptions = ["facebook", "instagram", "x", "linkedin", "youtube", "tiktok", "whatsapp", "email"];

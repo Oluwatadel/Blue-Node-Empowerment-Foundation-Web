@@ -1,5 +1,4 @@
 import {
-  ADMIN_SESSION_KEY,
   defaultPortfolioCategories,
   defaultPrograms,
   defaultSocialLinks,
@@ -290,14 +289,6 @@ export function readStoredCollection(storageKey, fallback, transform, legacyStor
   }
 }
 
-export function readAdminSession() {
-  if (typeof window === "undefined") {
-    return false;
-  }
-
-  return window.sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
-}
-
 export function formatEventDate(dateTime) {
   return new Intl.DateTimeFormat("en-NG", {
     dateStyle: "full",
@@ -360,6 +351,10 @@ export function getRouteFromPath(pathname) {
 
   if (path.startsWith("/event/")) {
     return "event-detail";
+  }
+
+  if (path.startsWith("/volunteer/")) {
+    return "volunteer-profile";
   }
 
   if (path === "/admin") {

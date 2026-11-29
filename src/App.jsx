@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  ADMIN_PASSWORD,
-  ADMIN_SESSION_KEY,
-  ADMIN_USERNAME,
   EVENTS_STORAGE_KEY,
   PROGRAMS_STORAGE_KEY,
   PORTFOLIOS_STORAGE_KEY,
@@ -10,15 +7,19 @@ import {
   USERS_STORAGE_KEY
 } from "./content/siteContent.js";
 import {
+  createAdminSession,
   createMessage,
   createVolunteer,
   deleteMessage,
   deleteVolunteer,
+  endAdminSession,
+  fetchAdminSession,
   fetchMessages,
   fetchSiteContent,
   fetchVolunteers,
   saveSiteContent,
   updateMessage,
+  updateVolunteer,
   updateVolunteerStatus
 } from "./lib/contentApi.js";
 import {
@@ -28,7 +29,6 @@ import {
   getSelectedEvent,
   getSelectedProgram,
   navigateTo,
-  readAdminSession,
   readStoredEvents,
   readStoredPrograms,
   readStoredPortfolios,
@@ -52,7 +52,8 @@ import {
   ProgramsPage,
   TeamPage,
   SocialsPage,
-  VolunteerPage
+  VolunteerPage,
+  VolunteerProfilePage
 } from "./components/publicPages.jsx";
 
 const TEAM_PAGE_ACCESS_KEY = "bluenode-team-page-access";
@@ -81,7 +82,7 @@ export default function App() {
   const [users, setUsers] = useState(() => readStoredUsers());
   const [messages, setMessages] = useState([]);
   const [volunteers, setVolunteers] = useState([]);
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => readAdminSession());
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [adminError, setAdminError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [editingEvent, setEditingEvent] = useState(null);
@@ -90,9 +91,20 @@ export default function App() {
 
   const selectedProgram = useMemo(() => getSelectedProgram(window.location.pathname, programs), [programs, route]);
   const selectedEvent = useMemo(() => getSelectedEvent(window.location.pathname, events), [events, route]);
+  const selectedVolunteerToken = route === "volunteer-profile"
+    ? decodeURIComponent(window.location.pathname.replace(/^\/volunteer\//, ""))
+    : "";
   const activeNavRoute = getActiveNavRoute(route);
   const isAdminRoute = route === "admin";
   const isMobile = cardsPerView === 1;
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminSession()
+      .then((session) => { if (active) setIsAdminAuthenticated(session.authenticated === true); })
+      .catch(() => { if (active) setIsAdminAuthenticated(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     function handleResize() {
@@ -201,6 +213,10 @@ export default function App() {
     let active = true;
 
     async function loadMessages() {
+      if (!isAdminAuthenticated) {
+        setMessages([]);
+        return;
+      }
       try {
         const content = await fetchMessages();
         if (!active) {
@@ -220,12 +236,16 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAdminAuthenticated]);
 
   useEffect(() => {
     let active = true;
 
     async function loadVolunteers() {
+      if (!isAdminAuthenticated) {
+        setVolunteers([]);
+        return;
+      }
       try {
         const content = await fetchVolunteers();
         if (!active) {
@@ -245,7 +265,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAdminAuthenticated]);
 
   useEffect(() => {
     if (!isContentReady) {
@@ -313,21 +333,20 @@ export default function App() {
     navigateTo("/team");
   }
 
-  function handleAdminLogin({ username, password }) {
-    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+  async function handleAdminLogin(credentials) {
+    try {
+      await createAdminSession(credentials);
       setIsAdminAuthenticated(true);
       setAdminError("");
-      window.sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
-      return;
+    } catch (error) {
+      setAdminError(error instanceof Error ? error.message : "Admin sign-in failed.");
     }
-
-    setAdminError("Invalid admin username or password.");
   }
 
-  function handleAdminLogout() {
+  async function handleAdminLogout() {
+    await endAdminSession().catch(() => {});
     setIsAdminAuthenticated(false);
     setEditingEvent(null);
-    window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
   }
 
   async function handleSaveEvent(event) {
@@ -568,6 +587,14 @@ export default function App() {
     return nextVolunteer;
   }
 
+  async function handleUpdateVolunteer(volunteer) {
+    const updated = await updateVolunteer(volunteer);
+    if (updated.volunteer) {
+      setVolunteers((current) => current.map((item) => item.id === updated.volunteer.id ? updated.volunteer : item));
+    }
+    return updated.volunteer;
+  }
+
   async function handleDeleteVolunteer(volunteerId) {
     await deleteVolunteer(volunteerId);
     setVolunteers((current) => current.filter((item) => item.id !== volunteerId));
@@ -580,6 +607,10 @@ export default function App() {
 
     if (route === "event-detail" && selectedEvent) {
       return <EventDetailPage event={selectedEvent} />;
+    }
+
+    if (route === "volunteer-profile") {
+      return <VolunteerProfilePage profileToken={selectedVolunteerToken} />;
     }
 
     if (route === "admin") {
@@ -609,6 +640,7 @@ export default function App() {
           onDeleteMessage={handleDeleteMessage}
           volunteers={volunteers}
           onConvertVolunteer={handleConvertVolunteer}
+          onUpdateVolunteer={handleUpdateVolunteer}
           onDeleteVolunteer={handleDeleteVolunteer}
           editingEvent={editingEvent}
           setEditingEvent={setEditingEvent}

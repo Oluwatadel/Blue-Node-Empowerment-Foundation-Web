@@ -209,6 +209,7 @@ export function AdminDashboard({
   onUpdateMessage,
   onDeleteMessage,
   onConvertVolunteer,
+  onUpdateVolunteer,
   onDeleteVolunteer,
   editingEvent,
   setEditingEvent,
@@ -273,6 +274,10 @@ export function AdminDashboard({
   const [editingProgram, setEditingProgram] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [convertingVolunteer, setConvertingVolunteer] = useState(null);
+  const [editingVolunteer, setEditingVolunteer] = useState(null);
+  const [volunteerFormState, setVolunteerFormState] = useState({ volunteerCode: "", position: "", status: "pending", cardTemplate: "classic" });
+  const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
+  const [volunteerLinkCopied, setVolunteerLinkCopied] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState(null);
   const [editingSocialLink, setEditingSocialLink] = useState(null);
   const [galleryEditorProgram, setGalleryEditorProgram] = useState(null);
@@ -345,7 +350,7 @@ export function AdminDashboard({
       ),
     [volunteers]
   );
-  const pendingVolunteersCount = sortedVolunteers.filter((volunteer) => volunteer.status !== "converted").length;
+  const pendingVolunteersCount = sortedVolunteers.filter((volunteer) => volunteer.status === "pending" || volunteer.status === "new").length;
   const portfolioStats = sortPortfolioCategories(pendingPortfolioOrder ?? portfolioChoices).map((portfolio) => ({
     ...portfolio,
     count: users.filter((entry) => {
@@ -590,6 +595,34 @@ export function AdminDashboard({
       displayOrder: String(users.length + 1)
     });
     setUserModalOpen(true);
+  }
+
+  function openVolunteerManage(volunteer) {
+    setEditingVolunteer(volunteer);
+    setVolunteerFormState({
+      volunteerCode: volunteer.volunteerCode || "",
+      position: volunteer.position || "",
+      status: volunteer.status || "pending",
+      cardTemplate: volunteer.cardTemplate || "classic"
+    });
+    setVolunteerLinkCopied(false);
+    setVolunteerModalOpen(true);
+  }
+
+  async function saveVolunteerProfile() {
+    if (!editingVolunteer) return;
+    if (volunteerFormState.status === "active" && (!volunteerFormState.volunteerCode.trim() || !volunteerFormState.position.trim())) {
+      window.alert("Add a volunteer ID and position before activating this profile.");
+      return;
+    }
+    const updated = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState });
+    if (updated !== false) setVolunteerModalOpen(false);
+  }
+
+  async function copyVolunteerProfileLink() {
+    const link = `${window.location.origin}/volunteer/${editingVolunteer.profileToken}`;
+    await navigator.clipboard.writeText(link);
+    setVolunteerLinkCopied(true);
   }
 
   function openPortfolioCreate() {
@@ -1564,30 +1597,29 @@ export function AdminDashboard({
             {activeSection === "volunteers" ? (
               <TableCard
                 title="Volunteer applications"
-                subtitle="Manage"
-                columns={["Name", "Location", "Phone", "Email", "Status", "Date", "Actions"]}
+                subtitle="Review, activate, and issue volunteer profiles"
+                columns={["Photo", "Name", "Volunteer ID", "Position", "Status", "Date", "Actions"]}
                 tableClassName="admin-message-table"
               >
                 {renderTableRows(sortedVolunteers, (volunteer) => (
                   <tr
                     key={volunteer.id}
-                    className={volunteer.status === "converted" ? "admin-message-row read" : "admin-message-row unread"}
+                    className={volunteer.status === "active" ? "admin-message-row read" : "admin-message-row unread"}
                   >
+                    <td data-label="Photo">{volunteer.photoUrl ? <img className="admin-volunteer-thumb" src={volunteer.photoUrl} alt="" /> : "—"}</td>
                     <td data-label="Name">{volunteer.name}</td>
-                    <td data-label="Location">{volunteer.location}</td>
-                    <td data-label="Phone">{volunteer.phoneNumber || "No phone provided"}</td>
-                    <td data-label="Email">{volunteer.email || "No email provided"}</td>
-                    <td data-label="Status">{volunteer.status === "converted" ? "Converted" : "New"}</td>
+                    <td data-label="Volunteer ID">{volunteer.volunteerCode || "Not assigned"}</td>
+                    <td data-label="Position">{volunteer.position || "Not assigned"}</td>
+                    <td data-label="Status">{volunteer.status}</td>
                     <td data-label="Date">{formatEventDate(volunteer.createdAt)}</td>
                     <td data-label="Actions">
                       <div className="admin-table-actions">
                         <button
                           type="button"
                           className="btn secondary"
-                          onClick={() => openConvertVolunteer(volunteer)}
-                          disabled={volunteer.status === "converted"}
+                          onClick={() => openVolunteerManage(volunteer)}
                         >
-                          {volunteer.status === "converted" ? "Converted" : "Convert to member"}
+                          Manage profile
                         </button>
                         <button type="button" className="btn danger" onClick={() => onDeleteVolunteer(volunteer.id)}>
                           Delete
@@ -1837,6 +1869,70 @@ export function AdminDashboard({
                 <span aria-hidden="true">+</span>
               </button>
             </div>
+          </div>
+        </ModalShell>
+      ) : null}
+
+      {volunteerModalOpen && editingVolunteer ? (
+        <ModalShell
+          title={`Manage ${editingVolunteer.name}`}
+          subtitle="Volunteer profile"
+          onClose={() => setVolunteerModalOpen(false)}
+          footer={
+            <>
+              <button type="button" className="btn secondary" onClick={() => setVolunteerModalOpen(false)}>Close</button>
+              <button type="button" className="submit-btn" onClick={saveVolunteerProfile}>Save volunteer</button>
+            </>
+          }
+        >
+          <div className="admin-form-grid admin-modal-form-grid">
+            <p className="admin-span-2 admin-field-hint">Application contacts: {editingVolunteer.email} · {editingVolunteer.phoneNumber} · {editingVolunteer.location}</p>
+            <label>
+              Volunteer ID
+              <input value={volunteerFormState.volunteerCode} onChange={(event) => setVolunteerFormState((current) => ({ ...current, volunteerCode: event.target.value }))} placeholder="BNF-VOL-001" />
+            </label>
+            <label>
+              Position
+              <input value={volunteerFormState.position} onChange={(event) => setVolunteerFormState((current) => ({ ...current, position: event.target.value }))} placeholder="Community Volunteer" />
+            </label>
+            <label>
+              Profile status
+              <select value={volunteerFormState.status} onChange={(event) => setVolunteerFormState((current) => ({ ...current, status: event.target.value }))}>
+                <option value="pending">Pending</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <label>
+              ID card template
+              <select value={volunteerFormState.cardTemplate} onChange={(event) => setVolunteerFormState((current) => ({ ...current, cardTemplate: event.target.value }))}>
+                <option value="classic">Classic</option>
+                <option value="modern">Modern</option>
+              </select>
+            </label>
+            <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
+            {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
+              <div className={`volunteer-id-card volunteer-id-card-${volunteerFormState.cardTemplate} admin-span-2`}>
+                <img className="volunteer-id-photo" src={editingVolunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${editingVolunteer.name} profile`} />
+                <div className="volunteer-id-copy">
+                  <span>BLUE NODE FOUNDATION</span>
+                  <strong>{editingVolunteer.name}</strong>
+                  <b>{volunteerFormState.position || "Position pending"}</b>
+                  <small>{volunteerFormState.volunteerCode || "ID pending"}</small>
+                </div>
+                <img
+                  className="volunteer-id-qr"
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(`${window.location.origin}/volunteer/${editingVolunteer.profileToken}`)}`}
+                  alt="QR code for volunteer profile"
+                />
+              </div>
+            ) : null}
+            {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
+              <div className="admin-span-2 volunteer-profile-link-row">
+                <a href={`/volunteer/${editingVolunteer.profileToken}`} target="_blank" rel="noreferrer">Open public profile</a>
+                <button type="button" className="btn secondary" onClick={copyVolunteerProfileLink}>{volunteerLinkCopied ? "Link copied" : "Copy profile link"}</button>
+              </div>
+            ) : null}
           </div>
         </ModalShell>
       ) : null}

@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { getPool } from "./_db.js";
+import { verifyAdminSession } from "./_auth.js";
 
 function sendJson(res, statusCode, data) {
   const payload = JSON.stringify(data);
@@ -50,6 +51,10 @@ export default async function handler(req, res) {
     const pool = getPool();
 
     if (method === "GET") {
+      if (!verifyAdminSession(req)) {
+        sendJson(res, 401, { error: "Admin sign-in required." });
+        return;
+      }
       const messages = await loadMessages(pool);
       sendJson(res, 200, { messages });
       return;
@@ -83,6 +88,10 @@ export default async function handler(req, res) {
     }
 
     if (method === "PATCH") {
+      if (!verifyAdminSession(req)) {
+        sendJson(res, 401, { error: "Admin sign-in required." });
+        return;
+      }
       const body = await readJsonBody(req);
       const id = String(body?.id || "").trim();
       const status = String(body?.status || "").trim().toLowerCase();
@@ -116,6 +125,10 @@ export default async function handler(req, res) {
     }
 
     if (method === "DELETE") {
+      if (!verifyAdminSession(req)) {
+        sendJson(res, 401, { error: "Admin sign-in required." });
+        return;
+      }
       const body = await readJsonBody(req);
       const id = String(body?.id || "").trim();
 
