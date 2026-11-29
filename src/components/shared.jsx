@@ -50,28 +50,35 @@ export function VolunteerIdCardSet({ volunteer, profileUrl }) {
         <article className={`volunteer-id-card volunteer-id-card-${template} volunteer-id-card-front`}>
           <header className="volunteer-id-header">
             <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
-            <span className="volunteer-id-org">
-              <strong>BLUE NODE FOUNDATION</strong>
-              <small>VOLUNTEER IDENTIFICATION</small>
-            </span>
-            <span className="volunteer-id-status">ACTIVE</span>
+            <span className="volunteer-id-status"><i /> ACTIVE</span>
           </header>
-          <div className="volunteer-id-front-body">
-            <img className="volunteer-id-photo" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+          <div className="volunteer-id-front-content">
+            <div className="volunteer-id-photo-frame">
+              <img className="volunteer-id-photo" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+            </div>
             <div className="volunteer-id-copy">
+              <small>BLUE NODE VOLUNTEER</small>
               <strong>{volunteer.name}</strong>
               <b>{volunteer.position}</b>
-              <small>ID: {volunteer.volunteerCode}</small>
             </div>
-            <img className="volunteer-id-qr" src={qrUrl} alt="QR code for the volunteer's active profile" />
+            <div className="volunteer-id-front-details">
+              <div className="volunteer-id-number">
+                <span>VOLUNTEER ID</span>
+                <strong>{volunteer.volunteerCode}</strong>
+              </div>
+              <div className="volunteer-id-qr-wrap">
+                <img className="volunteer-id-qr" src={qrUrl} alt="QR code for the volunteer's active profile" />
+                <small>SCAN TO VERIFY</small>
+              </div>
+            </div>
           </div>
           <footer className="volunteer-id-front-footer">
             <div className="volunteer-id-founder">
               <span>Founder’s signature</span>
               <strong className="volunteer-id-signature">Ayorinde Jolaosho</strong>
-              <small>Ayorinde Jolaosho · Founder</small>
+              <small>Founder</small>
             </div>
-            <span className="volunteer-id-validity">Valid while profile is active</span>
+            <span className="volunteer-id-validity">Property of Blue Node Foundation</span>
           </footer>
         </article>
       </section>
@@ -81,16 +88,22 @@ export function VolunteerIdCardSet({ volunteer, profileUrl }) {
         <article className={`volunteer-id-card volunteer-id-card-${template} volunteer-id-card-back`}>
           <header className="volunteer-id-back-header">
             <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
-            <span><strong>BLUE NODE FOUNDATION</strong><small>VOLUNTEER IDENTIFICATION</small></span>
+            <span><strong>EMPOWERING PEOPLE</strong><small>BLUE NODE FOUNDATION</small></span>
           </header>
-          <div className="volunteer-id-disclaimer">
-            <strong>LOST &amp; FOUND</strong>
-            <p>If this card is found, please return it to Blue Node Foundation or contact <a href="mailto:bluenodefoundation@gmail.com">bluenodefoundation@gmail.com</a>.</p>
+          <p className="volunteer-id-tagline">Strengthening communities and creating lasting impact.</p>
+          <div className="volunteer-id-back-qr-wrap">
+            <img className="volunteer-id-back-qr" src={qrUrl} alt="QR code to verify the active volunteer profile" />
+            <strong>SCAN TO VERIFY</strong>
           </div>
-          <p className="volunteer-id-notice">This card belongs to Blue Node Foundation. It confirms volunteer status only when the linked profile is active. It is not a government-issued identity document. Please return it when the volunteer role ends.</p>
+          <div className="volunteer-id-disclaimer">
+            <strong>IF FOUND, PLEASE RETURN TO</strong>
+            <b>BLUE NODE FOUNDATION</b>
+            <a href="mailto:bluenodefoundation@gmail.com">bluenodefoundation@gmail.com</a>
+            <span>bluenodefoundation.org</span>
+          </div>
+          <p className="volunteer-id-notice">This card remains the property of Blue Node Foundation. It is valid only while the volunteer profile is active and is not a government-issued identity document.</p>
           <footer className="volunteer-id-back-footer">
-            <span>Thank you for helping it find its way home.</span>
-            <strong>bluenodefoundation.org</strong>
+            <span>Return this card when the volunteer role ends.</span>
           </footer>
         </article>
       </section>
