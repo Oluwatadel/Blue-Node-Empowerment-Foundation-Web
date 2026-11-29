@@ -85,6 +85,26 @@ function getEditableGalleryImageIds(value) {
   return galleryImageIds.length > 0 ? galleryImageIds : [""];
 }
 
+const adminIconPaths = {
+  overview: ["M3 10.5 12 3l9 7.5V21H3z", "M9 21v-6h6v6"],
+  events: ["M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1z", "m8 13 2 2 5-5"],
+  programs: ["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],
+  gallery: ["M4 4h16v16H4z", "m5 16 4-4 3 3 3-5 4 6", "M9 9h.01"],
+  users: ["M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20z", "M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M16 4.3a3.5 3.5 0 0 1 0 6.8M19 20v-1.5a4.5 4.5 0 0 0-3-4.25"],
+  portfolios: ["m12 3 9 5-9 5-9-5z", "m3 12 9 5 9-5", "m3 16 9 5 9-5"],
+  messages: ["M4 5h16v12H9l-5 4z", "M8 9h8M8 13h5"],
+  volunteers: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0", "m16 10 2 2 4-4"],
+  socials: ["M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1", "M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"]
+};
+
+function AdminSectionIcon({ name }) {
+  return (
+    <svg className="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {(adminIconPaths[name] || adminIconPaths.overview).map((path) => <path d={path} key={path} />)}
+    </svg>
+  );
+}
+
 export function AdminLogin({ onLogin, error }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -276,6 +296,7 @@ export function AdminDashboard({
   const [convertingVolunteer, setConvertingVolunteer] = useState(null);
   const [editingVolunteer, setEditingVolunteer] = useState(null);
   const [volunteerFormState, setVolunteerFormState] = useState({ volunteerCode: "", position: "", status: "pending", cardTemplate: "classic" });
+  const [volunteerNotice, setVolunteerNotice] = useState("");
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
   const [volunteerLinkCopied, setVolunteerLinkCopied] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState(null);
@@ -285,6 +306,8 @@ export function AdminDashboard({
   const [galleryAddDraft, setGalleryAddDraft] = useState("");
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [pendingUserOrder, setPendingUserOrder] = useState(null);
   const [isSavingUserOrder, setIsSavingUserOrder] = useState(false);
@@ -359,15 +382,15 @@ export function AdminDashboard({
     }).length
   }));
   const adminSections = [
-    { id: "overview", label: "Overview" },
-    { id: "events", label: "Events" },
-    { id: "programs", label: "Programs" },
-    { id: "gallery", label: "Gallery content" },
-    { id: "users", label: "User management" },
-    { id: "portfolios", label: "Portfolio management" },
-    { id: "messages", label: "Messages", badge: unreadMessagesCount > 0 ? unreadMessagesCount : null },
-    { id: "volunteers", label: "Volunteers", badge: pendingVolunteersCount > 0 ? pendingVolunteersCount : null },
-    { id: "socials", label: "Social media" }
+    { id: "overview", label: "Overview", icon: "overview" },
+    { id: "events", label: "Events", icon: "events" },
+    { id: "programs", label: "Programs", icon: "programs" },
+    { id: "gallery", label: "Gallery content", icon: "gallery" },
+    { id: "users", label: "User management", icon: "users" },
+    { id: "portfolios", label: "Portfolio management", icon: "portfolios" },
+    { id: "messages", label: "Messages", icon: "messages", badge: unreadMessagesCount > 0 ? unreadMessagesCount : null },
+    { id: "volunteers", label: "Volunteers", icon: "volunteers", badge: pendingVolunteersCount > 0 ? pendingVolunteersCount : null },
+    { id: "socials", label: "Social media", icon: "socials" }
   ];
 
   useEffect(() => {
@@ -441,6 +464,9 @@ export function AdminDashboard({
 
   useEffect(() => {
     function handleResize() {
+      if (window.innerWidth <= 1100) {
+        setIsSidebarCollapsed(false);
+      }
       if (window.innerWidth > 1100) {
         setIsSidebarOpen(false);
       }
@@ -448,6 +474,15 @@ export function AdminDashboard({
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    function handleInstallPrompt(event) {
+      event.preventDefault();
+      setInstallPrompt(event);
+    }
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
   }, []);
 
   useEffect(() => {
@@ -497,7 +532,18 @@ export function AdminDashboard({
   }
 
   function toggleSidebar() {
-    setIsSidebarOpen((current) => !current);
+    if (window.innerWidth <= 1100) {
+      setIsSidebarOpen((current) => !current);
+      return;
+    }
+    setIsSidebarCollapsed((current) => !current);
+  }
+
+  async function installDashboardApp() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
   }
 
   function toggleProfileMenu() {
@@ -606,6 +652,7 @@ export function AdminDashboard({
       cardTemplate: volunteer.cardTemplate || "classic"
     });
     setVolunteerLinkCopied(false);
+    setVolunteerNotice("");
     setVolunteerModalOpen(true);
   }
 
@@ -615,8 +662,20 @@ export function AdminDashboard({
       window.alert("Add a volunteer ID and position before activating this profile.");
       return;
     }
-    const updated = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState });
-    if (updated !== false) setVolunteerModalOpen(false);
+    const result = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState });
+    if (result !== false && result?.volunteer) {
+      setEditingVolunteer(result.volunteer);
+      setVolunteerNotice(result.emailDelivery === "sent" ? "Volunteer saved and approval email sent." : result.emailDelivery === "failed" ? "Volunteer saved, but the approval email could not be sent. Check Resend settings." : result.emailDelivery === "not_configured" ? "Volunteer saved. Resend is not configured, so no email was sent." : "Volunteer saved.");
+      setVolunteerModalOpen(false);
+    }
+  }
+
+  async function resendVolunteerApprovalEmail() {
+    const result = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState, resendApprovalEmail: true });
+    if (result?.volunteer) {
+      setEditingVolunteer(result.volunteer);
+      setVolunteerNotice(result.emailDelivery === "sent" ? "Approval email sent." : result.emailDelivery === "failed" ? "Email could not be sent. Check Resend settings." : "Resend is not configured yet.");
+    }
   }
 
   async function copyVolunteerProfileLink() {
@@ -1037,7 +1096,7 @@ export function AdminDashboard({
 
   return (
     <main className="admin-main-page">
-      <section className={isSidebarOpen ? "admin-shell sidebar-open" : "admin-shell"}>
+      <section className={`admin-shell${isSidebarOpen ? " sidebar-open" : ""}${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <button
           type="button"
           className="admin-sidebar-backdrop"
@@ -1047,6 +1106,7 @@ export function AdminDashboard({
           onClick={() => setIsSidebarOpen(false)}
         />
         <aside className="admin-sidebar">
+          <button type="button" className="admin-sidebar-close" aria-label="Close admin menu" onClick={() => setIsSidebarOpen(false)}>×</button>
           <div className="admin-sidebar-brand">
             <img src="/assets/images/logo.PNG" alt="Blue Node Foundation" className="admin-sidebar-logo" />
             <div>
@@ -1072,9 +1132,11 @@ export function AdminDashboard({
                 key={section.id}
                 type="button"
                 className={activeSection === section.id ? "active" : undefined}
+                title={isSidebarCollapsed ? section.label : undefined}
+                aria-current={activeSection === section.id ? "page" : undefined}
                 onClick={() => selectSection(section.id)}
               >
-                <span className="admin-nav-dot" aria-hidden="true" />
+                <AdminSectionIcon name={section.icon} />
                 <span className="admin-nav-label">{section.label}</span>
                 {section.badge ? <span className="admin-nav-badge">{section.badge}</span> : null}
                 <span className="admin-nav-arrow" aria-hidden="true">
@@ -1091,14 +1153,20 @@ export function AdminDashboard({
               <button
                 type="button"
                 className="admin-toolbar-menu"
-                aria-label={isSidebarOpen ? "Close admin menu" : "Open admin menu"}
-                aria-expanded={isSidebarOpen}
+                aria-label={isSidebarOpen ? "Close admin menu" : isSidebarCollapsed ? "Expand admin sidebar" : "Collapse admin sidebar"}
+                aria-expanded={window.innerWidth <= 1100 ? isSidebarOpen : !isSidebarCollapsed}
+                title={isSidebarOpen ? "Close menu" : isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 onClick={toggleSidebar}
               >
                 <span />
                 <span />
                 <span />
               </button>
+              {installPrompt ? (
+                <button type="button" className="admin-toolbar-install" onClick={installDashboardApp}>
+                  Install app
+                </button>
+              ) : null}
             </div>
             <div className="admin-toolbar-search">
               <input type="search" placeholder="Search Here" aria-label="Search dashboard" />
@@ -1911,6 +1979,7 @@ export function AdminDashboard({
               </select>
             </label>
             <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
+            {volunteerNotice ? <p className="admin-span-2 admin-field-hint" role="status">{volunteerNotice}</p> : null}
             {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
               <div className={`volunteer-id-card volunteer-id-card-${volunteerFormState.cardTemplate} admin-span-2`}>
                 <img className="volunteer-id-photo" src={editingVolunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${editingVolunteer.name} profile`} />
@@ -1931,6 +2000,7 @@ export function AdminDashboard({
               <div className="admin-span-2 volunteer-profile-link-row">
                 <a href={`/volunteer/${editingVolunteer.profileToken}`} target="_blank" rel="noreferrer">Open public profile</a>
                 <button type="button" className="btn secondary" onClick={copyVolunteerProfileLink}>{volunteerLinkCopied ? "Link copied" : "Copy profile link"}</button>
+                <button type="button" className="btn secondary" onClick={resendVolunteerApprovalEmail}>Resend approval email</button>
               </div>
             ) : null}
           </div>

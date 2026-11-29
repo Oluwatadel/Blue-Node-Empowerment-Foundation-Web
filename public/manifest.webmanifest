@@ -1,0 +1,25 @@
+{
+  "id": "/admin",
+  "name": "Blue Node Foundation Dashboard",
+  "short_name": "Blue Node",
+  "description": "Blue Node Foundation website and volunteer dashboard",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#edf4ff",
+  "theme_color": "#0a2b70",
+  "icons": [
+    {
+      "src": "/assets/images/Bluenode.jpg",
+      "sizes": "1200x1200",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/Bluenode.jpg",
+      "sizes": "1200x1200",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { getPool } from "./_db.js";
 import { verifyAdminSession } from "./_auth.js";
+import { escapeEmailHtml, sendResendEmail } from "./_resend.js";
 
 function sendJson(res, statusCode, data) {
   const payload = JSON.stringify(data);
@@ -127,8 +128,25 @@ export default async function handler(req, res) {
         [id, name, location, phoneNumber, email, createdAt, photoUrl, profileToken, publicProfileConsent]
       );
 
+      const escapedName = escapeEmailHtml(name);
+      const applicantEmailStatus = await sendResendEmail({
+        to: email,
+        subject: "We received your Blue Node volunteer application",
+        text: `Hello ${name}, we received your volunteer application. The Blue Node team will review it and contact you about the next steps.`,
+        html: `<p>Hello ${escapedName},</p><p>We received your volunteer application. The Blue Node team will review it and contact you about the next steps.</p><p>Your public volunteer profile will only be created if your application is approved and activated.</p><p>Blue Node Foundation</p>`
+      });
+      const adminEmailStatus = await sendResendEmail({
+        to: process.env.VOLUNTEER_ADMIN_EMAIL,
+        subject: `New volunteer application: ${name}`,
+        text: `New volunteer application from ${name}. Location: ${location}. Email: ${email}. Phone: ${phoneNumber}. Photo: ${photoUrl}`,
+        html: `<h2>New volunteer application</h2><p><strong>Name:</strong> ${escapedName}</p><p><strong>Location:</strong> ${escapeEmailHtml(location)}</p><p><strong>Email:</strong> ${escapeEmailHtml(email)}</p><p><strong>Phone:</strong> ${escapeEmailHtml(phoneNumber)}</p><p><a href="${escapeEmailHtml(photoUrl)}">View submitted photo</a></p><p>Sign in to the Blue Node dashboard to review the application.</p>`
+      });
+
       const volunteers = await loadVolunteers(pool);
-      sendJson(res, 200, { volunteer: volunteers.find((entry) => entry.id === id) ?? null });
+      sendJson(res, 200, {
+        volunteer: volunteers.find((entry) => entry.id === id) ?? null,
+        emailDelivery: { applicant: applicantEmailStatus, admin: adminEmailStatus }
+      });
       return;
     }
 
@@ -148,20 +166,20 @@ export default async function handler(req, res) {
 
       const allowedStatuses = new Set(["pending", "active", "inactive", "converted"]);
       const nextStatus = allowedStatuses.has(status) ? status : "pending";
+      const existingResult = await pool.query(
+        "SELECT status, public_profile_consent, volunteer_code, position, photo_url, name, email FROM volunteers WHERE id = $1",
+        [id]
+      );
+      const existingVolunteer = existingResult.rows[0];
 
       if (nextStatus === "active") {
-        const result = await pool.query(
-          "SELECT public_profile_consent, volunteer_code, position, photo_url FROM volunteers WHERE id = $1",
-          [id]
-        );
-        const volunteer = result.rows[0];
-        const volunteerCode = body?.volunteerCode === undefined ? volunteer?.volunteer_code : String(body.volunteerCode).trim();
-        const position = body?.position === undefined ? volunteer?.position : String(body.position).trim();
-        if (!volunteer?.public_profile_consent) {
+        const volunteerCode = body?.volunteerCode === undefined ? existingVolunteer?.volunteer_code : String(body.volunteerCode).trim();
+        const position = body?.position === undefined ? existingVolunteer?.position : String(body.position).trim();
+        if (!existingVolunteer?.public_profile_consent) {
           sendJson(res, 400, { error: "This volunteer has not consented to a public profile." });
           return;
         }
-        if (!volunteerCode || !position || !isCloudinaryPhotoUrl(volunteer.photo_url || "")) {
+        if (!volunteerCode || !position || !isCloudinaryPhotoUrl(existingVolunteer.photo_url || "")) {
           sendJson(res, 400, { error: "Assign a volunteer ID, position, and Cloudinary photo before activation." });
           return;
         }
@@ -186,7 +204,28 @@ export default async function handler(req, res) {
       );
 
       const volunteers = await loadVolunteers(pool);
-      sendJson(res, 200, { volunteer: volunteers.find((entry) => entry.id === id) ?? null });
+      const nextVolunteer = volunteers.find((entry) => entry.id === id) ?? null;
+      let emailDelivery = null;
+      if (
+        nextVolunteer && nextStatus === "active" &&
+        (existingVolunteer?.status !== "active" || body?.resendApprovalEmail === true)
+      ) {
+        const forwardedHost = req.headers?.["x-forwarded-host"] || req.headers?.host || "localhost:5173";
+        const forwardedProtocol = req.headers?.["x-forwarded-proto"] || (process.env.NODE_ENV === "production" ? "https" : "http");
+        const siteUrl = String(process.env.PUBLIC_SITE_URL || `${forwardedProtocol}://${forwardedHost}`).replace(/\/$/, "");
+        const profileUrl = `${siteUrl}/volunteer/${nextVolunteer.profileToken}`;
+        const safeName = escapeEmailHtml(nextVolunteer.name);
+        const safePosition = escapeEmailHtml(nextVolunteer.position);
+        const safeCode = escapeEmailHtml(nextVolunteer.volunteerCode);
+        const safeUrl = escapeEmailHtml(profileUrl);
+        emailDelivery = await sendResendEmail({
+          to: nextVolunteer.email,
+          subject: "Your Blue Node volunteer profile is approved",
+          text: `Congratulations ${nextVolunteer.name}, your Blue Node volunteer application has been approved. Your position is ${nextVolunteer.position} and your volunteer ID is ${nextVolunteer.volunteerCode}. View and download your ID card: ${profileUrl}`,
+          html: `<p>Congratulations ${safeName},</p><p>Your Blue Node volunteer application has been approved.</p><p><strong>Position:</strong> ${safePosition}<br><strong>Volunteer ID:</strong> ${safeCode}</p><p>Your profile and downloadable ID card are ready:</p><p><a href="${safeUrl}">View and download your volunteer ID</a></p><p>Blue Node Foundation</p>`
+        });
+      }
+      sendJson(res, 200, { volunteer: nextVolunteer, emailDelivery });
       return;
     }
 

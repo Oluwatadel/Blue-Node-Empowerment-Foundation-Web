@@ -15,7 +15,11 @@ export default defineConfig(({ mode }) => {
     "CLOUDINARY_API_SECRET",
     "ADMIN_USERNAME",
     "ADMIN_PASSWORD",
-    "ADMIN_SESSION_SECRET"
+    "ADMIN_SESSION_SECRET",
+    "RESEND_API_KEY",
+    "RESEND_FROM_EMAIL",
+    "VOLUNTEER_ADMIN_EMAIL",
+    "PUBLIC_SITE_URL"
   ]) {
     if (env[key] && !process.env[key]) process.env[key] = env[key];
   }

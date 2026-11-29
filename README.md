@@ -136,9 +136,13 @@ CLOUDINARY_API_SECRET=your_api_secret
 ADMIN_USERNAME=choose_a_username
 ADMIN_PASSWORD=replace_with_a_long_unique_password
 ADMIN_SESSION_SECRET=replace_with_a_random_64_character_hex_secret
+RESEND_API_KEY=re_your_resend_api_key
+RESEND_FROM_EMAIL=Blue Node Foundation <volunteers@your-verified-domain.org>
+VOLUNTEER_ADMIN_EMAIL=volunteers@your-domain.org
+PUBLIC_SITE_URL=https://your-live-site.example
 ```
 
-Keep `CLOUDINARY_API_SECRET`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` on the server; do not prefix them with `VITE_` or place them in frontend code. Set a new admin password and a random session secret. The admin session is stored in an HttpOnly cookie and expires after 12 hours. Run `npm run migrate` after adding the volunteer profile columns. Applicants must consent to a public profile; their page and QR card show only when an admin assigns a volunteer ID and position and sets the status to Active. Deactivating the record disables its public profile link.
+Keep all API keys and passwords on the server; do not prefix them with `VITE_` or place them in frontend code. Verify the sender domain in Resend before using `RESEND_FROM_EMAIL`. `VOLUNTEER_ADMIN_EMAIL` receives new application alerts; `PUBLIC_SITE_URL` must be the public site origin so approval emails link to the correct profile. Set a new admin password and a random session secret. The admin session is stored in an HttpOnly cookie and expires after 12 hours. Run `npm run migrate` after adding the volunteer profile columns. Applicants must consent to a public profile; their page and QR card show only when an admin assigns a volunteer ID and position and sets the status to Active. Deactivating the record disables its public profile link. Active volunteers can download their ID from the public profile; the admin can resend the approval email from the volunteer editor.
 
 ## Developer
 

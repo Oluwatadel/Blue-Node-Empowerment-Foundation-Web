@@ -573,7 +573,7 @@ export default function App() {
       setVolunteers((current) => [nextVolunteer, ...current.filter((item) => item.id !== nextVolunteer.id)]);
     }
 
-    return nextVolunteer;
+    return created;
   }
 
   async function handleConvertVolunteer(volunteerId) {
@@ -592,7 +592,7 @@ export default function App() {
     if (updated.volunteer) {
       setVolunteers((current) => current.map((item) => item.id === updated.volunteer.id ? updated.volunteer : item));
     }
-    return updated.volunteer;
+    return updated;
   }
 
   async function handleDeleteVolunteer(volunteerId) {

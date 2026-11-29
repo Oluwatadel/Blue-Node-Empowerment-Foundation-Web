@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   aboutCards,
   HOME_HERO_IMAGE_ID,
@@ -89,11 +89,32 @@ function QuickLinksSection() {
 }
 
 function UpcomingEventsSection({ events }) {
+  const [activeEventIndex, setActiveEventIndex] = useState(0);
+  const touchStartX = useRef(null);
   const upcomingEvents = events
     .filter((event) => getCountdownParts(event.dateTime))
     .sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime))
     .slice(0, 3);
-  const featuredEvent = upcomingEvents[0] ?? null;
+  const featuredEvent = upcomingEvents[activeEventIndex] ?? upcomingEvents[0] ?? null;
+
+  useEffect(() => {
+    setActiveEventIndex(0);
+  }, [upcomingEvents.length]);
+
+  function showPrevious() {
+    setActiveEventIndex((index) => index <= 0 ? upcomingEvents.length - 1 : index - 1);
+  }
+
+  function showNext() {
+    setActiveEventIndex((index) => index >= upcomingEvents.length - 1 ? 0 : index + 1);
+  }
+
+  function handleSwipeEnd(event) {
+    if (touchStartX.current === null) return;
+    const delta = event.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 45) (delta > 0 ? showPrevious : showNext)();
+  }
 
   if (upcomingEvents.length === 0) {
     return (
@@ -124,29 +145,55 @@ function UpcomingEventsSection({ events }) {
         ) : null}
       </div>
 
-      <div className="event-grid">
-        {upcomingEvents.map((event) => (
-          <article className="event-card" key={event.id}>
-            <a className="event-card-fill" href={`/event/${event.id}`} aria-label={`Open ${event.title} event page`}>
-              <ManagedImage
-                source={event.flyerImage || "/assets/images/Bluenode.jpg"}
-                alt={`${event.title} flyer`}
-                className="event-flyer"
-              />
-              <div className="event-card-body">
-                <div className="event-card-top">
-                  <span className="event-badge">Next up</span>
-                  <p className="event-date">{formatEventDate(event.dateTime)}</p>
-                </div>
-                <h3>{event.title}</h3>
-                <p className="event-location">{event.location}</p>
-                <Countdown dateTime={event.dateTime} />
-                <span className="event-detail-link">View event details</span>
+      <div className="event-carousel">
+        {upcomingEvents.length > 1 ? (
+          <button type="button" className="event-carousel-arrow" onClick={showPrevious} aria-label="Show previous event">‹</button>
+        ) : null}
+        <div
+          className="event-carousel-viewport"
+          onTouchStart={(event) => { touchStartX.current = event.touches[0].clientX; }}
+          onTouchEnd={handleSwipeEnd}
+        >
+          <div className="event-carousel-track" style={{ transform: `translateX(-${activeEventIndex * (100 / upcomingEvents.length)}%)` }}>
+            {upcomingEvents.map((event, index) => (
+              <div className="event-carousel-slide" key={event.id} aria-hidden={index !== activeEventIndex}>
+                <article className="event-card">
+                  <a className="event-card-fill" href={`/event/${event.id}`} aria-label={`Open ${event.title} event page`}>
+                    <ManagedImage source={event.flyerImage || "/assets/images/Bluenode.jpg"} alt={`${event.title} flyer`} className="event-flyer" />
+                    <div className="event-card-body">
+                      <div className="event-card-top">
+                        <span className="event-badge">{index === 0 ? "Next up" : "Coming up"}</span>
+                        <p className="event-date">{formatEventDate(event.dateTime)}</p>
+                      </div>
+                      <h3>{event.title}</h3>
+                      <p className="event-location">{event.location}</p>
+                      <Countdown dateTime={event.dateTime} />
+                      <span className="event-detail-link">View event details</span>
+                    </div>
+                  </a>
+                </article>
               </div>
-            </a>
-          </article>
-        ))}
+            ))}
+          </div>
+        </div>
+        {upcomingEvents.length > 1 ? (
+          <button type="button" className="event-carousel-arrow" onClick={showNext} aria-label="Show next event">›</button>
+        ) : null}
       </div>
+      {upcomingEvents.length > 1 ? (
+        <div className="event-carousel-dots" role="group" aria-label="Choose an upcoming event">
+          {upcomingEvents.map((event, index) => (
+            <button
+              key={event.id}
+              type="button"
+              className={index === activeEventIndex ? "event-carousel-dot active" : "event-carousel-dot"}
+              aria-label={`Show event ${index + 1}: ${event.title}`}
+              aria-current={index === activeEventIndex ? "true" : undefined}
+              onClick={() => setActiveEventIndex(index)}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -579,7 +626,7 @@ export function VolunteerPage({ onSubmitVolunteer }) {
         throw new Error("Volunteer applications are not available right now.");
       }
 
-      await onSubmitVolunteer({
+      const result = await onSubmitVolunteer({
         id: `volunteer-${Date.now()}`,
         name: formState.name.trim(),
         location: formState.location.trim(),
@@ -589,6 +636,7 @@ export function VolunteerPage({ onSubmitVolunteer }) {
         publicProfileConsent: formState.publicProfileConsent,
         createdAt: new Date().toISOString()
       });
+      const applicantEmailStatus = result?.emailDelivery?.applicant;
 
       setFormState({
         name: "",
@@ -601,7 +649,11 @@ export function VolunteerPage({ onSubmitVolunteer }) {
       setPhotoState({ status: "idle", note: "" });
       setSubmissionState({
         status: "success",
-        note: "Thank you for applying. Your profile will be published only if an admin activates it."
+        note: applicantEmailStatus === "sent"
+          ? "Your application is in. We sent a confirmation email, and your profile will appear only if an admin approves and activates it."
+          : applicantEmailStatus === "failed"
+            ? "Your application was saved, but we could not send the confirmation email. The Blue Node team can still review it."
+            : "Your application is in. Your profile will appear only if an admin approves and activates it."
       });
     } catch (error) {
       setSubmissionState({
@@ -757,7 +809,7 @@ export function VolunteerProfilePage({ profileToken }) {
     return <main className="page-main"><section className="page-heading"><p>Loading volunteer profile…</p></section></main>;
   }
   if (state.status !== "ready" || !state.volunteer) {
-    return <PageShell kicker="Volunteer profile" title="This profile is not active." body="The volunteer profile may be pending, paused, or unavailable. Contact Blue Node Foundation for help." />;
+    return <PageShell kicker="Volunteer profile" title="This profile is not active." body="Only volunteers marked Active by an administrator have a public profile. If the volunteer was just approved, the team may need to apply the latest database migration." />;
   }
 
   const volunteer = state.volunteer;
@@ -779,6 +831,7 @@ export function VolunteerProfilePage({ profileToken }) {
             alt="Scan to open this volunteer's profile"
           />
         </div>
+        <button type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download volunteer ID</button>
         <p className="volunteer-profile-caption">Scan the QR code to verify this active volunteer profile.</p>
       </section>
     </main>
