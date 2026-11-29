@@ -39,6 +39,65 @@ export function DriveImage({ fileId, alt, className }) {
   return <ManagedImage source={fileId} alt={alt} className={className} />;
 }
 
+export function VolunteerIdCardSet({ volunteer, profileUrl }) {
+  const template = volunteer.cardTemplate === "modern" ? "modern" : "classic";
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(profileUrl)}`;
+
+  return (
+    <div className="volunteer-id-card-set">
+      <section className="volunteer-id-preview-side">
+        <p className="volunteer-id-side-label">Front of ID</p>
+        <article className={`volunteer-id-card volunteer-id-card-${template} volunteer-id-card-front`}>
+          <header className="volunteer-id-header">
+            <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
+            <span className="volunteer-id-org">
+              <strong>BLUE NODE FOUNDATION</strong>
+              <small>VOLUNTEER IDENTIFICATION</small>
+            </span>
+            <span className="volunteer-id-status">ACTIVE</span>
+          </header>
+          <div className="volunteer-id-front-body">
+            <img className="volunteer-id-photo" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+            <div className="volunteer-id-copy">
+              <strong>{volunteer.name}</strong>
+              <b>{volunteer.position}</b>
+              <small>ID: {volunteer.volunteerCode}</small>
+            </div>
+            <img className="volunteer-id-qr" src={qrUrl} alt="QR code for the volunteer's active profile" />
+          </div>
+          <footer className="volunteer-id-front-footer">
+            <div className="volunteer-id-founder">
+              <span>Founder’s signature</span>
+              <strong className="volunteer-id-signature">Ayorinde Jolaosho</strong>
+              <small>Ayorinde Jolaosho · Founder</small>
+            </div>
+            <span className="volunteer-id-validity">Valid while profile is active</span>
+          </footer>
+        </article>
+      </section>
+
+      <section className="volunteer-id-preview-side">
+        <p className="volunteer-id-side-label">Back of ID</p>
+        <article className={`volunteer-id-card volunteer-id-card-${template} volunteer-id-card-back`}>
+          <header className="volunteer-id-back-header">
+            <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
+            <span><strong>BLUE NODE FOUNDATION</strong><small>VOLUNTEER IDENTIFICATION</small></span>
+          </header>
+          <div className="volunteer-id-disclaimer">
+            <strong>LOST &amp; FOUND</strong>
+            <p>If this card is found, please return it to Blue Node Foundation or contact <a href="mailto:bluenodefoundation@gmail.com">bluenodefoundation@gmail.com</a>.</p>
+          </div>
+          <p className="volunteer-id-notice">This card belongs to Blue Node Foundation. It confirms volunteer status only when the linked profile is active. It is not a government-issued identity document. Please return it when the volunteer role ends.</p>
+          <footer className="volunteer-id-back-footer">
+            <span>Thank you for helping it find its way home.</span>
+            <strong>bluenodefoundation.org</strong>
+          </footer>
+        </article>
+      </section>
+    </div>
+  );
+}
+
 export function SiteLoadingScreen() {
   return (
     <div className="site-loading-screen" role="status" aria-live="polite">

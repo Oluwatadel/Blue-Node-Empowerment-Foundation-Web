@@ -1877,6 +1877,365 @@ main,
   backdrop-filter: blur(12px);
 }
 
+.volunteer-id-card-set {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.volunteer-id-preview-side {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+.volunteer-id-side-label {
+  width: min(100%, 480px);
+  margin: 0;
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.volunteer-id-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3%;
+  width: min(100%, 480px);
+  height: auto;
+  aspect-ratio: 85.6 / 54;
+  margin: 0;
+  padding: 3.5%;
+  overflow: hidden;
+  border: 1px solid rgba(31, 75, 135, .2);
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(34, 164, 220, .16), transparent 37%),
+    linear-gradient(135deg, #fff 0%, #f0f6ff 100%);
+  box-shadow: 0 12px 28px rgba(15, 47, 121, .15);
+  color: #142d55;
+}
+
+.volunteer-id-card-modern {
+  border-color: rgba(140, 205, 255, .4);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(48, 194, 226, .32), transparent 40%),
+    linear-gradient(145deg, #103d82 0%, #071d49 100%);
+  color: #fff;
+}
+
+.volunteer-id-header,
+.volunteer-id-back-header {
+  display: flex;
+  flex: 0 0 18%;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  border-bottom: 1px solid rgba(30, 84, 150, .16);
+  padding-bottom: 2%;
+}
+
+.volunteer-id-card-modern .volunteer-id-header,
+.volunteer-id-card-modern .volunteer-id-back-header {
+  border-bottom-color: rgba(255, 255, 255, .2);
+}
+
+.volunteer-id-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.volunteer-id-org,
+.volunteer-id-back-header > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.volunteer-id-org strong,
+.volunteer-id-back-header strong {
+  color: inherit;
+  font-size: clamp(.52rem, 1.5vw, .74rem);
+  letter-spacing: .06em;
+  line-height: 1.1;
+}
+
+.volunteer-id-org small,
+.volunteer-id-back-header small {
+  color: #5d7495;
+  font-size: clamp(.42rem, 1.15vw, .56rem);
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.volunteer-id-card-modern .volunteer-id-org small,
+.volunteer-id-card-modern .volunteer-id-back-header small { color: #b8dbff; }
+
+.volunteer-id-status {
+  margin-left: auto;
+  padding: 4px 7px;
+  border-radius: 99px;
+  background: #e2f6ed;
+  color: #167a4b;
+  font-size: clamp(.42rem, 1.1vw, .54rem);
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+
+.volunteer-id-front-body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4%;
+  min-height: 0;
+}
+
+.volunteer-id-photo {
+  display: block;
+  width: 22%;
+  height: 92%;
+  flex: 0 0 22%;
+  aspect-ratio: auto;
+  border: 1px solid rgba(27, 76, 138, .18);
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.volunteer-id-copy {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.volunteer-id-copy > span { display: none; }
+
+.volunteer-id-copy strong {
+  color: #122e5a;
+  font-size: clamp(.72rem, 2.1vw, 1rem);
+  line-height: 1.05;
+}
+
+.volunteer-id-copy b {
+  color: #536b8d;
+  font-size: clamp(.6rem, 1.65vw, .78rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.volunteer-id-copy small {
+  color: #174d91;
+  font-size: clamp(.56rem, 1.5vw, .7rem);
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+
+.volunteer-id-card-modern .volunteer-id-copy strong,
+.volunteer-id-card-modern .volunteer-id-copy b,
+.volunteer-id-card-modern .volunteer-id-copy small { color: #fff; }
+
+.volunteer-id-qr {
+  display: block;
+  width: 17%;
+  max-width: 74px;
+  flex: 0 0 17%;
+  padding: 3px;
+  border: 1px solid rgba(17, 50, 100, .1);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.volunteer-id-front-footer {
+  display: flex;
+  flex: 0 0 22%;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  padding-top: 2%;
+  border-top: 1px solid rgba(30, 84, 150, .16);
+}
+
+.volunteer-id-card-modern .volunteer-id-front-footer { border-top-color: rgba(255, 255, 255, .2); }
+
+.volunteer-id-founder {
+  display: grid;
+  gap: 1px;
+  line-height: 1;
+}
+
+.volunteer-id-founder > span {
+  color: #6b7e99;
+  font-size: clamp(.4rem, 1vw, .5rem);
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.volunteer-id-signature {
+  color: #153f7b;
+  font-family: "Brush Script MT", "Segoe Script", cursive;
+  font-size: clamp(.9rem, 2.7vw, 1.28rem);
+  font-weight: 500;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.volunteer-id-founder small {
+  color: #506987;
+  font-size: clamp(.42rem, 1.1vw, .55rem);
+  font-weight: 700;
+}
+
+.volunteer-id-card-modern .volunteer-id-founder > span,
+.volunteer-id-card-modern .volunteer-id-founder small,
+.volunteer-id-card-modern .volunteer-id-signature { color: #eaf5ff; }
+
+.volunteer-id-validity {
+  max-width: 42%;
+  color: #6b7e99;
+  font-size: clamp(.4rem, 1vw, .5rem);
+  font-weight: 700;
+  text-align: right;
+}
+
+.volunteer-id-card-modern .volunteer-id-validity { color: #c9e4ff; }
+
+.volunteer-id-card-back {
+  justify-content: space-between;
+  gap: 5%;
+  background:
+    radial-gradient(circle at 0% 100%, rgba(34, 164, 220, .12), transparent 40%),
+    linear-gradient(135deg, #f7faff, #eaf2fc);
+}
+
+.volunteer-id-back-header { flex-basis: 22%; }
+
+.volunteer-id-disclaimer {
+  display: grid;
+  gap: 5px;
+  padding: 3% 4%;
+  border-left: 3px solid #2167c9;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .76);
+}
+
+.volunteer-id-disclaimer > strong {
+  color: #173f79;
+  font-size: clamp(.58rem, 1.5vw, .72rem);
+  letter-spacing: .08em;
+}
+
+.volunteer-id-disclaimer p,
+.volunteer-id-notice {
+  margin: 0;
+  color: #3f5472;
+  font-size: clamp(.48rem, 1.25vw, .62rem);
+  line-height: 1.4;
+}
+
+.volunteer-id-disclaimer a { color: #1758a7; font-weight: 700; }
+
+.volunteer-id-notice { padding: 0 4%; }
+
+.volunteer-id-back-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2%;
+  border-top: 1px solid rgba(30, 84, 150, .16);
+  color: #657a99;
+  font-size: clamp(.42rem, 1.05vw, .52rem);
+}
+
+.volunteer-id-back-footer strong { color: #174d91; white-space: nowrap; }
+
+.volunteer-id-card-back.volunteer-id-card-modern {
+  background:
+    radial-gradient(circle at 0% 100%, rgba(48, 194, 226, .2), transparent 40%),
+    linear-gradient(145deg, #103d82 0%, #071d49 100%);
+}
+
+.volunteer-id-card-modern .volunteer-id-disclaimer { background: rgba(255, 255, 255, .93); }
+.volunteer-id-card-modern .volunteer-id-notice,
+.volunteer-id-card-modern .volunteer-id-back-footer { color: #e0eeff; }
+.volunteer-id-card-modern .volunteer-id-back-footer { border-top-color: rgba(255, 255, 255, .2); }
+.volunteer-id-card-modern .volunteer-id-back-footer strong { color: #fff; }
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+
+  body * { visibility: hidden !important; }
+  .volunteer-id-card-set,
+  .volunteer-id-card-set * { visibility: visible !important; }
+
+  .volunteer-profile-page .page-section {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .volunteer-id-card-set { display: block; width: 100%; margin: 0; }
+
+  .volunteer-id-preview-side {
+    display: flex;
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .volunteer-id-preview-side:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .volunteer-id-side-label { display: none !important; }
+
+  .volunteer-profile-page .volunteer-id-card,
+  .volunteer-id-card {
+    position: relative;
+    inset: auto;
+    width: 85.6mm;
+    min-width: 85.6mm;
+    max-width: 85.6mm;
+    height: 54mm;
+    min-height: 54mm;
+    max-height: 54mm;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 3mm;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .volunteer-profile-actions,
+  .volunteer-profile-caption,
+  .site-header,
+  .top-nav,
+  .site-footer,
+  .chat-widget { display: none !important; }
+}
+
 .event-summary-link {
   color: #fff;
 }

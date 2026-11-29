@@ -16,7 +16,7 @@ import {
   normalizePortfolioCategories,
   sortTeamEntries
 } from "../lib/siteUtils.js";
-import { AutoPlayCarousel, Countdown, DriveImage, ManagedImage, PageShell, SocialIcon } from "./shared.jsx";
+import { AutoPlayCarousel, Countdown, DriveImage, ManagedImage, PageShell, SocialIcon, VolunteerIdCardSet } from "./shared.jsx";
 import { fetchVolunteerProfile, uploadVolunteerPhoto } from "../lib/contentApi.js";
 
 function normalizeUsersForView(users = [], portfolios = []) {
@@ -817,22 +817,9 @@ export function VolunteerProfilePage({ profileToken }) {
   return (
     <main className="page-main volunteer-profile-page">
       <section className="section-shell page-section">
-        <div className={`volunteer-id-card volunteer-id-card-${volunteer.cardTemplate || "classic"}`}>
-          <img className="volunteer-id-photo" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
-          <div className="volunteer-id-copy">
-            <span>BLUE NODE FOUNDATION</span>
-            <strong>{volunteer.name}</strong>
-            <b>{volunteer.position}</b>
-            <small>{volunteer.volunteerCode}</small>
-          </div>
-          <img
-            className="volunteer-id-qr"
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(profileUrl)}`}
-            alt="Scan to open this volunteer's profile"
-          />
-        </div>
+        <VolunteerIdCardSet volunteer={volunteer} profileUrl={profileUrl} />
         <button type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download volunteer ID</button>
-        <p className="volunteer-profile-caption">Scan the QR code to verify this active volunteer profile.</p>
+        <p className="volunteer-profile-caption">Print or save both sides as PDF. Scan the front QR code to verify this active volunteer profile.</p>
       </section>
     </main>
   );

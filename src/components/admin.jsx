@@ -10,7 +10,7 @@ import {
   slugify
 } from "../lib/siteUtils.js";
 import { careerOptions, defaultPortfolioCategories, socialIconOptions } from "../content/siteContent.js";
-import { ManagedImage } from "./shared.jsx";
+import { ManagedImage, VolunteerIdCardSet } from "./shared.jsx";
 
 function ModalShell({ title, subtitle, onClose, children, footer }) {
   return (
@@ -1974,18 +1974,15 @@ export function AdminDashboard({
             <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
             {volunteerNotice ? <p className="admin-span-2 admin-field-hint" role="status">{volunteerNotice}</p> : null}
             {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
-              <div className={`volunteer-id-card volunteer-id-card-${volunteerFormState.cardTemplate} admin-span-2`}>
-                <img className="volunteer-id-photo" src={editingVolunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${editingVolunteer.name} profile`} />
-                <div className="volunteer-id-copy">
-                  <span>BLUE NODE FOUNDATION</span>
-                  <strong>{editingVolunteer.name}</strong>
-                  <b>{volunteerFormState.position || "Position pending"}</b>
-                  <small>{volunteerFormState.volunteerCode || "ID pending"}</small>
-                </div>
-                <img
-                  className="volunteer-id-qr"
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(`${window.location.origin}/volunteer/${editingVolunteer.profileToken}`)}`}
-                  alt="QR code for volunteer profile"
+              <div className="admin-span-2">
+                <VolunteerIdCardSet
+                  volunteer={{
+                    ...editingVolunteer,
+                    position: volunteerFormState.position,
+                    volunteerCode: volunteerFormState.volunteerCode,
+                    cardTemplate: volunteerFormState.cardTemplate
+                  }}
+                  profileUrl={`${window.location.origin}/volunteer/${editingVolunteer.profileToken}`}
                 />
               </div>
             ) : null}
