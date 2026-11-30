@@ -6,6 +6,7 @@ import {
   SOCIAL_LINKS_STORAGE_KEY,
   USERS_STORAGE_KEY
 } from "./content/siteContent.js";
+import { defaultVolunteerCardTemplates } from "./content/volunteerCardTemplates.js";
 import {
   createAdminSession,
   createMessage,
@@ -17,7 +18,9 @@ import {
   fetchMessages,
   fetchSiteContent,
   fetchVolunteers,
+  fetchVolunteerCardTemplates,
   saveSiteContent,
+  saveVolunteerCardTemplate,
   updateMessage,
   updateVolunteer,
   updateVolunteerStatus
@@ -82,6 +85,7 @@ export default function App() {
   const [users, setUsers] = useState(() => readStoredUsers());
   const [messages, setMessages] = useState([]);
   const [volunteers, setVolunteers] = useState([]);
+  const [volunteerCardTemplates, setVolunteerCardTemplates] = useState(defaultVolunteerCardTemplates);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
@@ -275,12 +279,18 @@ export default function App() {
         return;
       }
       try {
-        const content = await fetchVolunteers();
+        const [content, templatesContent] = await Promise.all([
+          fetchVolunteers(),
+          fetchVolunteerCardTemplates().catch(() => null)
+        ]);
         if (!active) {
           return;
         }
 
         setVolunteers(Array.isArray(content.volunteers) ? content.volunteers : []);
+        if (Array.isArray(templatesContent?.templates) && templatesContent.templates.length) {
+          setVolunteerCardTemplates(templatesContent.templates);
+        }
       } catch {
         if (active) {
           setVolunteers([]);
@@ -623,6 +633,17 @@ export default function App() {
     return updated;
   }
 
+  async function handleSaveVolunteerCardTemplate(template) {
+    const result = await saveVolunteerCardTemplate(template);
+    if (result.template) {
+      setVolunteerCardTemplates((current) => {
+        const withoutSaved = current.filter((item) => item.id !== result.template.id);
+        return [...withoutSaved, result.template].sort((left, right) => left.name.localeCompare(right.name));
+      });
+    }
+    return result;
+  }
+
   async function handleDeleteVolunteer(volunteerId) {
     await deleteVolunteer(volunteerId);
     setVolunteers((current) => current.filter((item) => item.id !== volunteerId));
@@ -669,6 +690,8 @@ export default function App() {
           onUpdateMessage={handleUpdateMessage}
           onDeleteMessage={handleDeleteMessage}
           volunteers={volunteers}
+          volunteerCardTemplates={volunteerCardTemplates}
+          onSaveVolunteerCardTemplate={handleSaveVolunteerCardTemplate}
           onConvertVolunteer={handleConvertVolunteer}
           onUpdateVolunteer={handleUpdateVolunteer}
           onDeleteVolunteer={handleDeleteVolunteer}

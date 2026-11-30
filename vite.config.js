@@ -5,6 +5,7 @@ import messagesHandler from "./api/messages.js";
 import volunteersHandler from "./api/volunteers.js";
 import cloudinaryUploadHandler from "./api/cloudinary-upload.js";
 import adminSessionHandler from "./api/admin-session.js";
+import volunteerCardTemplatesHandler from "./api/volunteer-card-templates.js";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -35,7 +36,8 @@ export default defineConfig(({ mode }) => {
             "/api/messages": messagesHandler,
             "/api/volunteers": volunteersHandler,
             "/api/cloudinary-upload": cloudinaryUploadHandler,
-            "/api/admin-session": adminSessionHandler
+            "/api/admin-session": adminSessionHandler,
+            "/api/volunteer-card-templates": volunteerCardTemplatesHandler
           };
 
           server.middlewares.use(async (request, response, next) => {

@@ -228,7 +228,7 @@ export const defaultPrograms = [
 export const impactStats = [
   { value: "900+", label: "Families fed" },
   { value: "1,000+", label: "Children supported in school" },
-  { value: "2,000+", label: "People empowered with skills" },
+  { value: "20,000+", label: "People empowered with skills" },
   { value: "5,000+", label: "Lives reached with relief" }
 ];
 
@@ -303,7 +303,7 @@ export const footerContent = {
   eyebrow: "Social media",
   title: "Stay connected with Blue Node Foundation.",
   description: "Follow the foundation, share the work, and keep up with new outreach activities.",
-  loginLabel: "Team login",
+  loginLabel: "Staff login",
   loginHref: "/admin",
   copyrightPrefix: "Blue Node Foundation",
   credit: "Developed by Airis."

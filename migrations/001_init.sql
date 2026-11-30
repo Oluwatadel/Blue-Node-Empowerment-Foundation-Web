@@ -75,6 +75,18 @@ CREATE TABLE IF NOT EXISTS volunteers (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS volunteer_card_templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  primary_color TEXT NOT NULL DEFAULT '#1652bd',
+  accent_color TEXT NOT NULL DEFAULT '#ef7628',
+  tagline TEXT NOT NULL DEFAULT '',
+  founder_name TEXT NOT NULL DEFAULT '',
+  founder_title TEXT NOT NULL DEFAULT '',
+  contact_email TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS volunteer_code TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS position TEXT NOT NULL DEFAULT '';

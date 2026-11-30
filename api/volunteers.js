@@ -72,8 +72,12 @@ export default async function handler(req, res) {
       const profileToken = String(url.searchParams.get("profile") || "").trim();
       if (profileToken) {
         const result = await pool.query(
-          `SELECT id, name, status, photo_url, volunteer_code, position, profile_token, card_template
-           FROM volunteers WHERE profile_token = $1 AND status = 'active' AND public_profile_consent = TRUE LIMIT 1`,
+          `SELECT v.id, v.name, v.status, v.photo_url, v.volunteer_code, v.position, v.profile_token, v.card_template,
+                  t.name AS template_name, t.primary_color, t.accent_color, t.tagline,
+                  t.founder_name, t.founder_title, t.contact_email
+           FROM volunteers v
+           LEFT JOIN volunteer_card_templates t ON t.id = v.card_template
+           WHERE v.profile_token = $1 AND v.status = 'active' AND v.public_profile_consent = TRUE LIMIT 1`,
           [profileToken]
         );
         const row = result.rows[0];
@@ -88,7 +92,17 @@ export default async function handler(req, res) {
             volunteerCode: row.volunteer_code || "",
             position: row.position || "",
             profileToken: row.profile_token,
-            cardTemplate: row.card_template || "classic"
+            cardTemplate: row.card_template || "classic",
+            cardTemplateConfig: row.template_name ? {
+              id: row.card_template,
+              name: row.template_name,
+              primaryColor: row.primary_color,
+              accentColor: row.accent_color,
+              tagline: row.tagline,
+              founderName: row.founder_name,
+              founderTitle: row.founder_title,
+              contactEmail: row.contact_email
+            } : null
           }
         });
         return;
@@ -166,6 +180,14 @@ export default async function handler(req, res) {
 
       const allowedStatuses = new Set(["pending", "active", "inactive", "converted"]);
       const nextStatus = allowedStatuses.has(status) ? status : "pending";
+      const nextCardTemplate = body?.cardTemplate === undefined ? null : String(body.cardTemplate).trim();
+      if (nextCardTemplate) {
+        const templateResult = await pool.query("SELECT id FROM volunteer_card_templates WHERE id = $1", [nextCardTemplate]);
+        if (!templateResult.rows.length) {
+          sendJson(res, 400, { error: "Choose an available ID card template." });
+          return;
+        }
+      }
       const existingResult = await pool.query(
         "SELECT status, public_profile_consent, volunteer_code, position, photo_url, name, email FROM volunteers WHERE id = $1",
         [id]
@@ -199,7 +221,7 @@ export default async function handler(req, res) {
           nextStatus,
           body?.volunteerCode === undefined ? null : String(body.volunteerCode).trim(),
           body?.position === undefined ? null : String(body.position).trim(),
-          body?.cardTemplate === undefined ? null : (body.cardTemplate === "modern" ? "modern" : "classic")
+          nextCardTemplate
         ]
       );
 

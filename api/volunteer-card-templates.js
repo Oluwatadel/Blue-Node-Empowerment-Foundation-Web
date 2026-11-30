@@ -1,0 +1,99 @@
+import { randomUUID } from "node:crypto";
+import { getPool } from "./_db.js";
+import { verifyAdminSession } from "./_auth.js";
+
+function sendJson(res, statusCode, data) {
+  res.statusCode = statusCode;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(data));
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
+}
+
+function normalize(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    primaryColor: row.primary_color,
+    accentColor: row.accent_color,
+    tagline: row.tagline,
+    founderName: row.founder_name,
+    founderTitle: row.founder_title,
+    contactEmail: row.contact_email
+  };
+}
+
+function cleanText(value, maxLength) {
+  return String(value ?? "").trim().slice(0, maxLength);
+}
+
+function validColor(value) {
+  return /^#[0-9a-f]{6}$/i.test(String(value || ""));
+}
+
+function validEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || ""));
+}
+
+export default async function handler(req, res) {
+  if (!verifyAdminSession(req)) {
+    sendJson(res, 401, { error: "Admin sign-in required." });
+    return;
+  }
+
+  try {
+    const pool = getPool();
+    if (req.method === "GET") {
+      const result = await pool.query("SELECT * FROM volunteer_card_templates ORDER BY name ASC");
+      sendJson(res, 200, { templates: result.rows.map(normalize) });
+      return;
+    }
+
+    if (req.method !== "POST") {
+      sendJson(res, 405, { error: "Method not allowed." });
+      return;
+    }
+
+    const body = await readJsonBody(req);
+    const name = cleanText(body.name, 60);
+    const primaryColor = String(body.primaryColor || "");
+    const accentColor = String(body.accentColor || "");
+    const tagline = cleanText(body.tagline, 140);
+    const founderName = cleanText(body.founderName, 80);
+    const founderTitle = cleanText(body.founderTitle, 50);
+    const contactEmail = cleanText(body.contactEmail, 120).toLowerCase();
+
+    if (!name || !founderName || !founderTitle || !validColor(primaryColor) || !validColor(accentColor) || !validEmail(contactEmail)) {
+      sendJson(res, 400, { error: "Add a template name, valid brand colors, founder details, and a contact email." });
+      return;
+    }
+
+    const requestedId = cleanText(body.id, 80);
+    const id = requestedId || `template-${randomUUID()}`;
+    const result = await pool.query(
+      `INSERT INTO volunteer_card_templates
+        (id, name, primary_color, accent_color, tagline, founder_name, founder_title, contact_email, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name,
+         primary_color = EXCLUDED.primary_color,
+         accent_color = EXCLUDED.accent_color,
+         tagline = EXCLUDED.tagline,
+         founder_name = EXCLUDED.founder_name,
+         founder_title = EXCLUDED.founder_title,
+         contact_email = EXCLUDED.contact_email,
+         updated_at = CURRENT_TIMESTAMP
+       RETURNING *`,
+      [id, name, primaryColor, accentColor, tagline, founderName, founderTitle, contactEmail]
+    );
+    sendJson(res, 200, { template: normalize(result.rows[0]) });
+  } catch (error) {
+    console.error("[api/volunteer-card-templates] Template request failed:", error instanceof Error ? error.message : "unknown error");
+    sendJson(res, 500, { error: "Could not load or save ID templates. Apply the latest database migration and try again." });
+  }
+}

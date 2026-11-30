@@ -68,6 +68,18 @@ export async function fetchVolunteers() {
   return requestJson("/api/volunteers");
 }
 
+export async function fetchVolunteerCardTemplates() {
+  return requestJson("/api/volunteer-card-templates");
+}
+
+export async function saveVolunteerCardTemplate(template) {
+  return requestJson("/api/volunteer-card-templates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(template)
+  });
+}
+
 export async function createVolunteer(volunteer) {
   return requestJson("/api/volunteers", {
     method: "POST",

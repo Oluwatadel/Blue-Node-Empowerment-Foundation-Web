@@ -10,6 +10,7 @@ import {
   slugify
 } from "../lib/siteUtils.js";
 import { careerOptions, defaultPortfolioCategories, socialIconOptions } from "../content/siteContent.js";
+import { defaultVolunteerCardTemplates } from "../content/volunteerCardTemplates.js";
 import { ManagedImage, VolunteerIdCardSet } from "./shared.jsx";
 
 function ModalShell({ title, subtitle, onClose, children, footer }) {
@@ -87,6 +88,7 @@ function getEditableGalleryImageIds(value) {
 
 const adminIconPaths = {
   overview: ["M3 10.5 12 3l9 7.5V21H3z", "M9 21v-6h6v6"],
+  analytics: ["M4 19V5M4 19h16", "M8 16v-4M12 16V8M16 16v-7"],
   events: ["M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1z", "m8 13 2 2 5-5"],
   programs: ["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],
   gallery: ["M4 4h16v16H4z", "m5 16 4-4 3 3 3-5 4 6", "M9 9h.01"],
@@ -94,7 +96,8 @@ const adminIconPaths = {
   portfolios: ["m12 3 9 5-9 5-9-5z", "m3 12 9 5 9-5", "m3 16 9 5 9-5"],
   messages: ["M4 5h16v12H9l-5 4z", "M8 9h8M8 13h5"],
   volunteers: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0", "m16 10 2 2 4-4"],
-  socials: ["M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1", "M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"]
+  socials: ["M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1", "M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"],
+  templates: ["M4 5h16v14H4z", "M8 9h8M8 12h8M8 15h4"]
 };
 
 function AdminSectionIcon({ name }) {
@@ -223,6 +226,7 @@ export function AdminDashboard({
   users,
   messages,
   volunteers,
+  volunteerCardTemplates = defaultVolunteerCardTemplates,
   onLogout,
   onSaveEvent,
   onEditEvent,
@@ -242,6 +246,7 @@ export function AdminDashboard({
   onConvertVolunteer,
   onUpdateVolunteer,
   onDeleteVolunteer,
+  onSaveVolunteerCardTemplate,
   editingEvent,
   setEditingEvent,
   saveError,
@@ -312,6 +317,10 @@ export function AdminDashboard({
   const [volunteerNotice, setVolunteerNotice] = useState("");
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
   const [volunteerLinkCopied, setVolunteerLinkCopied] = useState(false);
+  const [cardTemplateForm, setCardTemplateForm] = useState(defaultVolunteerCardTemplates[0]);
+  const [editingCardTemplateId, setEditingCardTemplateId] = useState("");
+  const [cardTemplateNotice, setCardTemplateNotice] = useState("");
+  const [isSavingCardTemplate, setIsSavingCardTemplate] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState(null);
   const [editingSocialLink, setEditingSocialLink] = useState(null);
   const [galleryEditorProgram, setGalleryEditorProgram] = useState(null);
@@ -393,8 +402,25 @@ export function AdminDashboard({
       return user.portfolioId === portfolio.id || user.portfolio === portfolio.label;
     }).length
   }));
+  const monthlyActivity = useMemo(() => {
+    const currentMonth = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const month = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 5 + index, 1);
+      const countForMonth = (items) => items.filter((item) => {
+        const createdAt = new Date(item.createdAt);
+        return !Number.isNaN(createdAt.getTime()) && createdAt.getFullYear() === month.getFullYear() && createdAt.getMonth() === month.getMonth();
+      }).length;
+      return {
+        label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(month),
+        messages: countForMonth(sortedMessages),
+        volunteers: countForMonth(sortedVolunteers)
+      };
+    });
+  }, [sortedMessages, sortedVolunteers]);
+  const activeVolunteersCount = sortedVolunteers.filter((volunteer) => volunteer.status === "active").length;
   const adminSections = [
     { id: "overview", label: "Overview", icon: "overview" },
+    { id: "analytics", label: "Analytics", icon: "analytics" },
     { id: "events", label: "Events", icon: "events" },
     { id: "programs", label: "Programs", icon: "programs" },
     { id: "gallery", label: "Gallery content", icon: "gallery" },
@@ -402,6 +428,7 @@ export function AdminDashboard({
     { id: "portfolios", label: "Portfolio management", icon: "portfolios" },
     { id: "messages", label: "Messages", icon: "messages", badge: unreadMessagesCount > 0 ? unreadMessagesCount : null },
     { id: "volunteers", label: "Volunteers", icon: "volunteers", badge: pendingVolunteersCount > 0 ? pendingVolunteersCount : null },
+    { id: "id-templates", label: "ID card templates", icon: "templates" },
     { id: "socials", label: "Social media", icon: "socials" }
   ];
 
@@ -650,6 +677,32 @@ export function AdminDashboard({
     setVolunteerLinkCopied(false);
     setVolunteerNotice("");
     setVolunteerModalOpen(true);
+  }
+
+  function editCardTemplate(template) {
+    setEditingCardTemplateId(template?.id || "");
+    setCardTemplateForm({ ...(template || defaultVolunteerCardTemplates[0]) });
+    setCardTemplateNotice("");
+  }
+
+  async function saveCardTemplate() {
+    setIsSavingCardTemplate(true);
+    setCardTemplateNotice("");
+    try {
+      const result = await onSaveVolunteerCardTemplate({
+        ...cardTemplateForm,
+        id: editingCardTemplateId || undefined
+      });
+      if (result?.template) {
+        setCardTemplateNotice("ID template saved. Volunteers using this template will see the updated design.");
+        setCardTemplateForm({ ...result.template });
+        setEditingCardTemplateId(result.template.id);
+      }
+    } catch (error) {
+      setCardTemplateNotice(error instanceof Error ? error.message : "Could not save the template. Apply the database migration and try again.");
+    } finally {
+      setIsSavingCardTemplate(false);
+    }
   }
 
   async function saveVolunteerProfile() {
@@ -1136,6 +1189,10 @@ export function AdminDashboard({
                 <span>Administrator</span>
               </div>
             </div>
+            <button type="button" className="admin-sidebar-logout" aria-label="Log out" title="Log out" onClick={handleLogout}>
+              <span aria-hidden="true">↪</span>
+              <span className="admin-sidebar-logout-label">Log out</span>
+            </button>
           </div>
         </aside>
 
@@ -1204,10 +1261,12 @@ export function AdminDashboard({
               <h2>
                 {activeSection === "overview" && "Website content overview"}
                 {activeSection === "events" && "Manage upcoming events"}
+                {activeSection === "analytics" && "Collected data analytics"}
                 {activeSection === "programs" && "Manage programs and galleries"}
                 {activeSection === "gallery" && "Manage gallery content"}
                 {activeSection === "users" && "Manage users and team members"}
                 {activeSection === "volunteers" && "Review volunteer applications"}
+                {activeSection === "id-templates" && "Create volunteer ID templates"}
                 {activeSection === "socials" && "Manage social media presence"}
               </h2>
               <p className="page-intro">
@@ -1215,6 +1274,8 @@ export function AdminDashboard({
                   "Review everything in one screen, then jump into the dedicated sections when you need to edit content."}
                 {activeSection === "events" &&
                   "Create and maintain event listings that power the home page countdown and spotlight section."}
+                {activeSection === "analytics" &&
+                  "Explore trends from saved contact messages and volunteer applications. Website visitor and page view tracking is not enabled."}
                 {activeSection === "programs" &&
                   "Update program titles, descriptions, cover images, and gallery image collections shown publicly."}
                 {activeSection === "gallery" &&
@@ -1227,6 +1288,8 @@ export function AdminDashboard({
                   "Review incoming contact messages, mark them as read, and remove anything that is no longer needed."}
                 {activeSection === "volunteers" &&
                   "Review people who applied to volunteer, then convert approved applicants into team members."}
+                {activeSection === "id-templates" &&
+                  "Create and manage volunteer ID designs with a safe visual editor. Volunteer details and QR codes fill in automatically."}
                 {activeSection === "socials" &&
                   "Keep the home and socials pages current with the right links, handles, and platform descriptions."}
               </p>
@@ -1368,6 +1431,34 @@ export function AdminDashboard({
                   </TableCard>
                 </div>
               </>
+            ) : null}
+
+            {activeSection === "analytics" ? (
+              <div className="admin-analytics">
+                <div className="admin-metric-row admin-analytics-metrics">
+                  <article className="admin-metric-card"><span className="admin-stat-label">Contact messages</span><strong>{sortedMessages.length}</strong><p>{unreadMessagesCount} currently unread</p></article>
+                  <article className="admin-metric-card"><span className="admin-stat-label">Volunteer applications</span><strong>{sortedVolunteers.length}</strong><p>{pendingVolunteersCount} awaiting review</p></article>
+                  <article className="admin-metric-card"><span className="admin-stat-label">Active volunteers</span><strong>{activeVolunteersCount}</strong><p>Profiles currently marked active</p></article>
+                  <article className="admin-metric-card"><span className="admin-stat-label">Team profiles</span><strong>{users.length}</strong><p>Profiles available in team management</p></article>
+                </div>
+                <div className="admin-analytics-grid">
+                  <article className="admin-content-card admin-analytics-chart">
+                    <div className="admin-section-head"><div><p className="admin-card-label">Last six months</p><h3>Incoming activity</h3></div><div className="admin-analytics-legend"><span><i className="messages" />Messages</span><span><i className="volunteers" />Volunteer applications</span></div></div>
+                    <div className="admin-analytics-bars" role="img" aria-label="Monthly counts of contact messages and volunteer applications for the last six months">
+                      {monthlyActivity.map((month) => {
+                        const max = Math.max(1, ...monthlyActivity.flatMap((entry) => [entry.messages, entry.volunteers]));
+                        return <div className="admin-analytics-month" key={month.label}><div className="admin-analytics-bar-pair"><span className="messages" style={{ height: `${Math.max(4, (month.messages / max) * 100)}%` }} title={`${month.messages} messages`} /><span className="volunteers" style={{ height: `${Math.max(4, (month.volunteers / max) * 100)}%` }} title={`${month.volunteers} volunteer applications`} /></div><span>{month.label}</span></div>;
+                      })}
+                    </div>
+                    <p className="admin-analytics-note">Each bar shows records created during that calendar month.</p>
+                  </article>
+                  <article className="admin-content-card admin-analytics-breakdown">
+                    <div className="admin-section-head"><div><p className="admin-card-label">Team distribution</p><h3>Profiles by portfolio</h3></div></div>
+                    {portfolioStats.length ? portfolioStats.map((portfolio) => <div className="admin-analytics-portfolio" key={portfolio.id}><div><span>{portfolio.label}</span><strong>{portfolio.count}</strong></div><div className="admin-analytics-track"><span style={{ width: `${users.length ? Math.max(portfolio.count ? 4 : 0, (portfolio.count / users.length) * 100) : 0}%` }} /></div></div>) : <p className="admin-analytics-note">No portfolio data available.</p>}
+                  </article>
+                </div>
+                <p className="admin-analytics-disclaimer">Analytics use records saved in this dashboard. Site visits and page views are not currently collected.</p>
+              </div>
             ) : null}
 
             {activeSection === "events" ? (
@@ -1691,6 +1782,72 @@ export function AdminDashboard({
                 ))}
               </TableCard>
             ) : null}
+
+            {activeSection === "id-templates" ? (
+              <div className="admin-id-template-layout">
+                <section className="admin-content-card admin-id-template-editor">
+                  <div className="admin-section-head">
+                    <div>
+                      <p className="admin-card-label">Template designer</p>
+                      <h3>{editingCardTemplateId ? "Edit ID card template" : "Create an ID card template"}</h3>
+                    </div>
+                    <button type="button" className="btn secondary" onClick={() => editCardTemplate(null)}>New template</button>
+                  </div>
+                  <p className="admin-id-template-help">No HTML coding needed. Set the brand colors and wording here; names, photos, volunteer IDs, roles, and QR codes are filled in automatically.</p>
+                  <div className="admin-form-grid admin-id-template-form">
+                    <label>
+                      Template name
+                      <input maxLength={60} value={cardTemplateForm.name || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, name: event.target.value }))} placeholder="Blue Node Community" />
+                    </label>
+                    <label>
+                      Founder name
+                      <input maxLength={80} value={cardTemplateForm.founderName || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, founderName: event.target.value }))} />
+                    </label>
+                    <label>
+                      Founder title
+                      <input maxLength={50} value={cardTemplateForm.founderTitle || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, founderTitle: event.target.value }))} />
+                    </label>
+                    <label>
+                      Return contact email
+                      <input type="email" maxLength={120} value={cardTemplateForm.contactEmail || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, contactEmail: event.target.value }))} />
+                    </label>
+                    <label className="admin-id-color-field">
+                      Main color
+                      <span><input type="color" value={cardTemplateForm.primaryColor || "#1652bd"} onChange={(event) => setCardTemplateForm((current) => ({ ...current, primaryColor: event.target.value }))} />{cardTemplateForm.primaryColor}</span>
+                    </label>
+                    <label className="admin-id-color-field">
+                      Accent color
+                      <span><input type="color" value={cardTemplateForm.accentColor || "#ef7628"} onChange={(event) => setCardTemplateForm((current) => ({ ...current, accentColor: event.target.value }))} />{cardTemplateForm.accentColor}</span>
+                    </label>
+                    <label className="admin-span-2">
+                      Back-of-card tagline
+                      <textarea maxLength={140} rows={2} value={cardTemplateForm.tagline || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, tagline: event.target.value }))} />
+                    </label>
+                  </div>
+                  <div className="admin-id-template-preview" style={{ "--id-template-primary": cardTemplateForm.primaryColor || "#1652bd", "--id-template-accent": cardTemplateForm.accentColor || "#ef7628" }} aria-label="Template color preview">
+                    <span>BLUE NODE FOUNDATION</span><b>VOLUNTEER ID</b><i />
+                  </div>
+                  {cardTemplateNotice ? <p className="admin-field-hint" role="status">{cardTemplateNotice}</p> : null}
+                  <button type="button" className="submit-btn" onClick={saveCardTemplate} disabled={isSavingCardTemplate}>
+                    {isSavingCardTemplate ? "Saving template…" : editingCardTemplateId ? "Save template changes" : "Add template"}
+                  </button>
+                </section>
+
+                <section className="admin-content-card admin-id-template-list">
+                  <div className="admin-section-head">
+                    <div><p className="admin-card-label">Saved designs</p><h3>Available ID templates</h3></div>
+                  </div>
+                  {(volunteerCardTemplates || []).map((template) => (
+                    <article className="admin-id-template-item" key={template.id}>
+                      <span className="admin-id-template-swatch" style={{ "--id-template-primary": template.primaryColor, "--id-template-accent": template.accentColor }} aria-hidden="true" />
+                      <div><strong>{template.name}</strong><small>{template.id === "classic" || template.id === "modern" ? "Built-in template" : "Custom template"}</small></div>
+                      <button type="button" className="btn secondary" onClick={() => editCardTemplate(template)}>Edit</button>
+                    </article>
+                  ))}
+                  {!volunteerCardTemplates?.length ? <p className="admin-field-hint">Templates will appear here after the database migration is applied.</p> : null}
+                </section>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -1967,8 +2124,7 @@ export function AdminDashboard({
             <label>
               ID card template
               <select value={volunteerFormState.cardTemplate} onChange={(event) => setVolunteerFormState((current) => ({ ...current, cardTemplate: event.target.value }))}>
-                <option value="classic">Classic</option>
-                <option value="modern">Modern</option>
+                {(volunteerCardTemplates || defaultVolunteerCardTemplates).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
               </select>
             </label>
             <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
@@ -1983,6 +2139,7 @@ export function AdminDashboard({
                     cardTemplate: volunteerFormState.cardTemplate
                   }}
                   profileUrl={`${window.location.origin}/volunteer/${editingVolunteer.profileToken}`}
+                  templates={volunteerCardTemplates}
                 />
               </div>
             ) : null}

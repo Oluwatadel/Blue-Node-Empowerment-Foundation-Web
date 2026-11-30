@@ -464,7 +464,7 @@ export function ImpactPage() {
           {[
             { value: "900+", label: "Families fed" },
             { value: "1,000+", label: "Children supported in school" },
-            { value: "2,000+", label: "People empowered with skills" },
+            { value: "20,000+", label: "People empowered with skills" },
             { value: "5,000+", label: "Lives reached with relief" }
           ].map((item) => (
             <div className="impact-item" key={item.label}>
@@ -762,7 +762,8 @@ export function VolunteerPage({ onSubmitVolunteer }) {
             </label>
             <label className="volunteer-photo-field">
               Profile photo (JPG, PNG, or WebP; up to 3 MB)
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={handlePhotoChange} required={!formState.photoUrl} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} required={!formState.photoUrl} />
+              <span className="volunteer-photo-help">Choose a photo from your device or take one with your camera.</span>
               {photoState.note ? <span className={`volunteer-photo-status ${photoState.status}`}>{photoState.note}</span> : null}
               {formState.photoUrl ? <img className="volunteer-photo-preview" src={formState.photoUrl} alt="Volunteer profile preview" /> : null}
             </label>
@@ -817,7 +818,11 @@ export function VolunteerProfilePage({ profileToken }) {
   return (
     <main className="page-main volunteer-profile-page">
       <section className="section-shell page-section">
-        <VolunteerIdCardSet volunteer={volunteer} profileUrl={profileUrl} />
+        <VolunteerIdCardSet
+          volunteer={volunteer}
+          profileUrl={profileUrl}
+          templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined}
+        />
         <button type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download volunteer ID</button>
         <p className="volunteer-profile-caption">Print or save both sides as PDF. Scan the front QR code to verify this active volunteer profile.</p>
       </section>

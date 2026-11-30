@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Pool } from "@neondatabase/serverless";
 import { defaultPortfolioCategories, defaultPrograms, defaultSocialLinks } from "../src/content/siteContent.js";
+import { defaultVolunteerCardTemplates } from "../src/content/volunteerCardTemplates.js";
 
 function parseEnvFile(raw) {
   const env = {};
@@ -109,6 +110,18 @@ async function main() {
             ON CONFLICT (id) DO NOTHING
           `,
           [portfolio.id, portfolio.label, portfolio.displayOrder]
+        );
+      }
+
+      for (const template of defaultVolunteerCardTemplates) {
+        await client.query(
+          `
+            INSERT INTO volunteer_card_templates
+              (id, name, primary_color, accent_color, tagline, founder_name, founder_title, contact_email)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            ON CONFLICT (id) DO NOTHING
+          `,
+          [template.id, template.name, template.primaryColor, template.accentColor, template.tagline, template.founderName, template.founderTitle, template.contactEmail]
         );
       }
 

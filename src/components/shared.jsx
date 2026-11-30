@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { getImageSources } from "../lib/siteUtils.js";
+import { defaultVolunteerCardTemplates } from "../content/volunteerCardTemplates.js";
+
+function defaultVolunteerCardTemplate(id) {
+  return defaultVolunteerCardTemplates.find((item) => item.id === id) || defaultVolunteerCardTemplates[0];
+}
 
 export function ManagedImage({ source, alt, className }) {
   const sources = useMemo(() => getImageSources(source), [source]);
@@ -39,15 +44,21 @@ export function DriveImage({ fileId, alt, className }) {
   return <ManagedImage source={fileId} alt={alt} className={className} />;
 }
 
-export function VolunteerIdCardSet({ volunteer, profileUrl }) {
-  const template = volunteer.cardTemplate === "modern" ? "modern" : "classic";
+export function VolunteerIdCardSet({ volunteer, profileUrl, templates = [] }) {
+  const templateId = volunteer.cardTemplate || "classic";
+  const template = templates.find((item) => item.id === templateId) || defaultVolunteerCardTemplate(templateId);
+  const themeClass = templateId === "modern" ? "modern" : "classic";
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(profileUrl)}`;
+  const themeStyle = {
+    "--volunteer-id-primary": template.primaryColor,
+    "--volunteer-id-accent": template.accentColor
+  };
 
   return (
     <div className="volunteer-id-card-set">
       <section className="volunteer-id-preview-side">
         <p className="volunteer-id-side-label">Front of ID</p>
-        <article className={`volunteer-id-card volunteer-id-card-${template} volunteer-id-card-front`}>
+        <article className={`volunteer-id-card volunteer-id-card-${themeClass} volunteer-id-card-front`} style={themeStyle}>
           <header className="volunteer-id-header">
             <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
             <span className="volunteer-id-status"><i /> ACTIVE</span>
@@ -75,8 +86,8 @@ export function VolunteerIdCardSet({ volunteer, profileUrl }) {
           <footer className="volunteer-id-front-footer">
             <div className="volunteer-id-founder">
               <span>Founder’s signature</span>
-              <strong className="volunteer-id-signature">Ayorinde Jolaosho</strong>
-              <small>Founder</small>
+              <strong className="volunteer-id-signature">{template.founderName}</strong>
+              <small>{template.founderTitle}</small>
             </div>
             <span className="volunteer-id-validity">Property of Blue Node Foundation</span>
           </footer>
@@ -85,12 +96,12 @@ export function VolunteerIdCardSet({ volunteer, profileUrl }) {
 
       <section className="volunteer-id-preview-side">
         <p className="volunteer-id-side-label">Back of ID</p>
-        <article className={`volunteer-id-card volunteer-id-card-${template} volunteer-id-card-back`}>
+        <article className={`volunteer-id-card volunteer-id-card-${themeClass} volunteer-id-card-back`} style={themeStyle}>
           <header className="volunteer-id-back-header">
             <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
             <span><strong>EMPOWERING PEOPLE</strong><small>BLUE NODE FOUNDATION</small></span>
           </header>
-          <p className="volunteer-id-tagline">Strengthening communities and creating lasting impact.</p>
+          <p className="volunteer-id-tagline">{template.tagline}</p>
           <div className="volunteer-id-back-qr-wrap">
             <img className="volunteer-id-back-qr" src={qrUrl} alt="QR code to verify the active volunteer profile" />
             <strong>SCAN TO VERIFY</strong>
@@ -98,7 +109,7 @@ export function VolunteerIdCardSet({ volunteer, profileUrl }) {
           <div className="volunteer-id-disclaimer">
             <strong>IF FOUND, PLEASE RETURN TO</strong>
             <b>BLUE NODE FOUNDATION</b>
-            <a href="mailto:bluenodefoundation@gmail.com">bluenodefoundation@gmail.com</a>
+            <a href={`mailto:${template.contactEmail}`}>{template.contactEmail}</a>
             <span>bluenodefoundation.org</span>
           </div>
           <p className="volunteer-id-notice">This card remains the property of Blue Node Foundation. It is valid only while the volunteer profile is active and is not a government-issued identity document.</p>
