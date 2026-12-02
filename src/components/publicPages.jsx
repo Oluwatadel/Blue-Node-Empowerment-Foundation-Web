@@ -818,13 +818,25 @@ export function VolunteerProfilePage({ profileToken }) {
   return (
     <main className="page-main volunteer-profile-page">
       <section className="section-shell page-section">
+        <section className="volunteer-public-profile" aria-labelledby="volunteer-public-name">
+          <img src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+          <div className="volunteer-public-profile-copy">
+            <span className="volunteer-public-status"><i /> Active volunteer</span>
+            <h1 id="volunteer-public-name">{volunteer.name}</h1>
+            <p>{volunteer.position}</p>
+            <dl>
+              <div><dt>Volunteer ID</dt><dd>{volunteer.volunteerCode}</dd></div>
+              <div><dt>Profile status</dt><dd>Active</dd></div>
+            </dl>
+          </div>
+        </section>
         <VolunteerIdCardSet
           volunteer={volunteer}
           profileUrl={profileUrl}
           templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined}
         />
-        <button type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download volunteer ID</button>
-        <p className="volunteer-profile-caption">Print or save both sides as PDF. Scan the front QR code to verify this active volunteer profile.</p>
+        <button id="download-volunteer-id" type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download ID as PDF</button>
+        <p className="volunteer-profile-caption">In the print dialog, choose Save as PDF. The front and back are included on separate pages. Scan the front QR code to verify this active profile.</p>
       </section>
     </main>
   );

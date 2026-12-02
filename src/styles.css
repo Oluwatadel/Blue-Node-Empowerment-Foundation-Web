@@ -1413,7 +1413,34 @@ main,
   align-items: center;
 }
 
+.volunteer-public-profile {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 620px);
+  margin: 0 auto 20px;
+  padding: 18px;
+  border: 1px solid rgba(22, 82, 189, .14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 10px 28px rgba(15, 47, 121, .08);
+}
+.volunteer-public-profile > img { width: 112px; height: 132px; border-radius: 13px; object-fit: cover; }
+.volunteer-public-profile-copy { display: grid; gap: 7px; min-width: 0; }
+.volunteer-public-status { display: inline-flex; align-items: center; gap: 6px; color: #177548; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.volunteer-public-status i { width: 7px; height: 7px; border-radius: 50%; background: #2fba73; }
+.volunteer-public-profile h1 { margin: 0; color: var(--primary-deep); font-family: var(--font-display); font-size: clamp(1.35rem, 4vw, 2rem); line-height: 1.08; overflow-wrap: anywhere; }
+.volunteer-public-profile-copy > p { margin: 0; color: var(--muted); font-weight: 700; }
+.volunteer-public-profile dl { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 6px 0 0; }
+.volunteer-public-profile dl div { display: grid; gap: 3px; }
+.volunteer-public-profile dt { color: var(--muted); font-size: .72rem; font-weight: 700; }
+.volunteer-public-profile dd { margin: 0; color: var(--ink); font-size: .9rem; font-weight: 800; }
+
 @media (max-width: 640px) {
+  .volunteer-public-profile { grid-template-columns: 82px minmax(0, 1fr); gap: 12px; padding: 13px; }
+  .volunteer-public-profile > img { width: 82px; height: 104px; }
+  .volunteer-public-profile dl { gap: 8px 14px; }
   .event-carousel-arrow {
     width: 38px;
     height: 38px;
@@ -7639,8 +7666,8 @@ body {
   }
 
   .volunteer-profile-page .volunteer-id-html-frame {
-    position: absolute;
-    inset: 12mm auto auto 12mm;
+    position: relative;
+    inset: auto;
     width: 54mm;
     min-width: 54mm;
     max-width: 54mm;

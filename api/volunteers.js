@@ -237,7 +237,7 @@ export default async function handler(req, res) {
         const forwardedHost = req.headers?.["x-forwarded-host"] || req.headers?.host || "localhost:5173";
         const forwardedProtocol = req.headers?.["x-forwarded-proto"] || (process.env.NODE_ENV === "production" ? "https" : "http");
         const siteUrl = String(process.env.PUBLIC_SITE_URL || `${forwardedProtocol}://${forwardedHost}`).replace(/\/$/, "");
-        const profileUrl = `${siteUrl}/volunteer/${nextVolunteer.profileToken}`;
+        const profileUrl = `${siteUrl}/volunteer/${nextVolunteer.profileToken}#download-volunteer-id`;
         const safeName = escapeEmailHtml(nextVolunteer.name);
         const safePosition = escapeEmailHtml(nextVolunteer.position);
         const safeCode = escapeEmailHtml(nextVolunteer.volunteerCode);
@@ -245,8 +245,8 @@ export default async function handler(req, res) {
         emailDelivery = await sendResendEmail({
           to: nextVolunteer.email,
           subject: "Your Blue Node volunteer profile is approved",
-          text: `Congratulations ${nextVolunteer.name}, your Blue Node volunteer application has been approved. Your position is ${nextVolunteer.position} and your volunteer ID is ${nextVolunteer.volunteerCode}. View and download your ID card: ${profileUrl}`,
-          html: `<p>Congratulations ${safeName},</p><p>Your Blue Node volunteer application has been approved.</p><p><strong>Position:</strong> ${safePosition}<br><strong>Volunteer ID:</strong> ${safeCode}</p><p>Your profile and downloadable ID card are ready:</p><p><a href="${safeUrl}">View and download your volunteer ID</a></p><p>Blue Node Foundation</p>`
+          text: `Congratulations ${nextVolunteer.name}, your Blue Node volunteer application has been approved. Your public profile lists your volunteer role and ID. Open the link below and choose “Download ID as PDF” to save both sides of your ID: ${profileUrl}`,
+          html: `<p>Congratulations ${safeName},</p><p>Your Blue Node volunteer application has been approved.</p><p><strong>Position:</strong> ${safePosition}<br><strong>Volunteer ID:</strong> ${safeCode}</p><p>Your public profile and ID are ready. Open the link and choose <strong>Download ID as PDF</strong> to save the front and back:</p><p><a href="${safeUrl}">Open your profile and download your ID</a></p><p>Blue Node Foundation</p>`
         });
       }
       sendJson(res, 200, { volunteer: nextVolunteer, emailDelivery });
