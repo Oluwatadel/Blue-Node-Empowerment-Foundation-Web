@@ -117,6 +117,7 @@ ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS social_links JSONB NOT
 ALTER TABLE IF EXISTS volunteers ALTER COLUMN status SET DEFAULT 'pending';
 
 UPDATE volunteers SET profile_token = gen_random_uuid()::text WHERE profile_token = '';
+UPDATE volunteers SET id_download_token = gen_random_uuid()::text WHERE id_download_token = '';
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_profile_token_unique ON volunteers (profile_token);
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_id_download_token_unique ON volunteers (id_download_token) WHERE id_download_token <> '';
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_code_unique ON volunteers (volunteer_code) WHERE volunteer_code <> '';

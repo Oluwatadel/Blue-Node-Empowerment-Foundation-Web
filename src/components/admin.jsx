@@ -317,6 +317,11 @@ export function AdminDashboard({
   const [volunteerNotice, setVolunteerNotice] = useState("");
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
   const [volunteerLinkCopied, setVolunteerLinkCopied] = useState(false);
+  const [volunteerIdLinkCopied, setVolunteerIdLinkCopied] = useState(false);
+  const [isResendingVolunteerId, setIsResendingVolunteerId] = useState(false);
+  const [volunteerSearch, setVolunteerSearch] = useState("");
+  const [volunteerStatusFilter, setVolunteerStatusFilter] = useState("all");
+  const [volunteerPage, setVolunteerPage] = useState(1);
   const [cardTemplateForm, setCardTemplateForm] = useState(defaultVolunteerCardTemplates[0]);
   const [editingCardTemplateId, setEditingCardTemplateId] = useState("");
   const [cardTemplateNotice, setCardTemplateNotice] = useState("");
@@ -393,6 +398,22 @@ export function AdminDashboard({
         (left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0)
       ),
     [volunteers]
+  );
+  const filteredVolunteers = useMemo(() => {
+    const query = volunteerSearch.trim().toLowerCase();
+    return sortedVolunteers.filter((volunteer) => {
+      const matchesStatus = volunteerStatusFilter === "all" || volunteer.status === volunteerStatusFilter;
+      const searchable = [volunteer.name, volunteer.email, volunteer.phoneNumber, volunteer.volunteerCode, volunteer.position, volunteer.location]
+        .filter(Boolean).join(" ").toLowerCase();
+      return matchesStatus && (!query || searchable.includes(query));
+    });
+  }, [sortedVolunteers, volunteerSearch, volunteerStatusFilter]);
+  const volunteerPageSize = 10;
+  const volunteerPageCount = Math.max(1, Math.ceil(filteredVolunteers.length / volunteerPageSize));
+  const displayedVolunteerPage = Math.min(volunteerPage, volunteerPageCount);
+  const paginatedVolunteers = filteredVolunteers.slice(
+    (displayedVolunteerPage - 1) * volunteerPageSize,
+    displayedVolunteerPage * volunteerPageSize
   );
   const pendingVolunteersCount = sortedVolunteers.filter((volunteer) => volunteer.status === "pending" || volunteer.status === "new").length;
   const portfolioStats = sortPortfolioCategories(pendingPortfolioOrder ?? portfolioChoices).map((portfolio) => ({
@@ -682,6 +703,7 @@ export function AdminDashboard({
       socialLinks: volunteer.socialLinks || {}
     });
     setVolunteerLinkCopied(false);
+    setVolunteerIdLinkCopied(false);
     setVolunteerNotice("");
     setVolunteerModalOpen(true);
   }
@@ -740,10 +762,33 @@ export function AdminDashboard({
     }
   }
 
+  async function resendVolunteerIdEmail() {
+    if (!editingVolunteer || isResendingVolunteerId) return;
+    setIsResendingVolunteerId(true);
+    setVolunteerNotice("");
+    try {
+      const result = await onUpdateVolunteer({ id: editingVolunteer.id, status: editingVolunteer.status, resendIdEmail: true });
+      if (result?.volunteer) setEditingVolunteer(result.volunteer);
+      const delivery = result?.idEmailDelivery;
+      setVolunteerNotice(delivery === "sent" ? `ID download link sent to ${editingVolunteer.email}.` : delivery === "failed" ? "The ID link could not be emailed. Check Resend settings." : delivery === "not_configured" ? "Resend is not configured, so the ID link was not sent." : "The ID link was not sent. Check Resend configuration and try again.");
+    } catch (error) {
+      setVolunteerNotice(error instanceof Error ? error.message : "The ID link could not be sent.");
+    } finally {
+      setIsResendingVolunteerId(false);
+    }
+  }
+
   async function copyVolunteerProfileLink() {
     const link = `${window.location.origin}/volunteer/${editingVolunteer.profileToken}`;
     await navigator.clipboard.writeText(link);
     setVolunteerLinkCopied(true);
+  }
+
+  async function copyVolunteerIdLink() {
+    if (!editingVolunteer?.idDownloadToken) return;
+    const link = `${window.location.origin}/volunteer-id/${editingVolunteer.idDownloadToken}`;
+    await navigator.clipboard.writeText(link);
+    setVolunteerIdLinkCopied(true);
   }
 
   function openPortfolioCreate() {
@@ -1760,40 +1805,63 @@ export function AdminDashboard({
             ) : null}
 
             {activeSection === "volunteers" ? (
-              <TableCard
-                title="Volunteer applications"
-                subtitle="Review, activate, and issue volunteer profiles"
-                columns={["Photo", "Name", "Volunteer ID", "Position", "Status", "Date", "Actions"]}
-                tableClassName="admin-message-table"
-              >
-                {renderTableRows(sortedVolunteers, (volunteer) => (
-                  <tr
-                    key={volunteer.id}
-                    className={volunteer.status === "active" ? "admin-message-row read" : "admin-message-row unread"}
-                  >
-                    <td data-label="Photo">{volunteer.photoUrl ? <img className="admin-volunteer-thumb" src={volunteer.photoUrl} alt="" /> : "—"}</td>
-                    <td data-label="Name">{volunteer.name}</td>
-                    <td data-label="Volunteer ID">{volunteer.volunteerCode || "Not assigned"}</td>
-                    <td data-label="Position">{volunteer.position || "Not assigned"}</td>
-                    <td data-label="Status">{volunteer.status}</td>
-                    <td data-label="Date">{formatEventDate(volunteer.createdAt)}</td>
-                    <td data-label="Actions">
-                      <div className="admin-table-actions">
-                        <button
-                          type="button"
-                          className="btn secondary"
-                          onClick={() => openVolunteerManage(volunteer)}
-                        >
-                          Manage profile
-                        </button>
-                        <button type="button" className="btn danger" onClick={() => onDeleteVolunteer(volunteer.id)}>
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </TableCard>
+              <>
+                <div className="admin-volunteer-filters">
+                  <label>
+                    Search volunteers
+                    <input type="search" value={volunteerSearch} placeholder="Name, email, ID, position…" onChange={(event) => { setVolunteerSearch(event.target.value); setVolunteerPage(1); }} />
+                  </label>
+                  <label>
+                    Status
+                    <select value={volunteerStatusFilter} onChange={(event) => { setVolunteerStatusFilter(event.target.value); setVolunteerPage(1); }}>
+                      <option value="all">All statuses</option>
+                      <option value="pending">Pending</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="converted">Converted</option>
+                      <option value="new">New</option>
+                    </select>
+                  </label>
+                </div>
+                <TableCard
+                  title="Volunteer applications"
+                  subtitle={`${filteredVolunteers.length} volunteer${filteredVolunteers.length === 1 ? "" : "s"} · review, activate, and issue profiles`}
+                  columns={["Photo", "Name", "Volunteer ID", "Position", "Status", "Date", "Actions"]}
+                  tableClassName="admin-message-table"
+                >
+                  {renderTableRows(paginatedVolunteers, (volunteer) => (
+                    <tr
+                      key={volunteer.id}
+                      className={volunteer.status === "active" ? "admin-message-row read" : "admin-message-row unread"}
+                    >
+                      <td data-label="Photo">{volunteer.photoUrl ? <img className="admin-volunteer-thumb" src={volunteer.photoUrl} alt={`${volunteer.name} profile`} /> : "—"}</td>
+                      <td data-label="Name">{volunteer.name}</td>
+                      <td data-label="Volunteer ID">{volunteer.volunteerCode || "Not assigned"}</td>
+                      <td data-label="Position">{volunteer.position || "Not assigned"}</td>
+                      <td data-label="Status">{volunteer.status}</td>
+                      <td data-label="Date">{formatEventDate(volunteer.createdAt)}</td>
+                      <td data-label="Actions">
+                        <div className="admin-table-actions">
+                          <button type="button" className="btn secondary" onClick={() => openVolunteerManage(volunteer)}>
+                            View details
+                          </button>
+                          <button type="button" className="btn danger" onClick={() => onDeleteVolunteer(volunteer.id)}>
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </TableCard>
+                <div className="admin-volunteer-pagination" aria-label="Volunteer list pagination">
+                  <span>{filteredVolunteers.length ? `Showing ${(displayedVolunteerPage - 1) * volunteerPageSize + 1}–${Math.min(displayedVolunteerPage * volunteerPageSize, filteredVolunteers.length)} of ${filteredVolunteers.length}` : "No volunteers match these filters"}</span>
+                  <div>
+                    <button type="button" className="btn secondary" disabled={displayedVolunteerPage <= 1} onClick={() => setVolunteerPage((page) => Math.max(1, page - 1))}>Previous</button>
+                    <span>Page {displayedVolunteerPage} of {volunteerPageCount}</span>
+                    <button type="button" className="btn secondary" disabled={displayedVolunteerPage >= volunteerPageCount} onClick={() => setVolunteerPage((page) => Math.min(volunteerPageCount, page + 1))}>Next</button>
+                  </div>
+                </div>
+              </>
             ) : null}
 
             {activeSection === "id-templates" ? (
@@ -2135,7 +2203,10 @@ export function AdminDashboard({
           }
         >
           <div className="admin-form-grid admin-modal-form-grid">
-            <p className="admin-span-2 admin-field-hint">Application contacts: {editingVolunteer.email} · {editingVolunteer.phoneNumber} · {editingVolunteer.location}</p>
+            <div className="admin-span-2 admin-volunteer-detail-intro">
+              {editingVolunteer.photoUrl ? <img src={editingVolunteer.photoUrl} alt={`${editingVolunteer.name} profile`} /> : <span className="admin-volunteer-detail-placeholder">Volunteer</span>}
+              <div><strong>{editingVolunteer.name}</strong><span>{editingVolunteer.email || "No email"}</span><span>{editingVolunteer.phoneNumber || "No phone number"}</span><span>{editingVolunteer.location || "No location"} · Applied {formatEventDate(editingVolunteer.createdAt)}</span></div>
+            </div>
             <label>
               Volunteer ID
               <input value={volunteerFormState.volunteerCode} onChange={(event) => setVolunteerFormState((current) => ({ ...current, volunteerCode: event.target.value }))} placeholder="BNF-VOL-001" />
@@ -2159,6 +2230,18 @@ export function AdminDashboard({
               </select>
             </label>
             <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
+            {volunteerFormState.status === "active" && editingVolunteer.status === "active" ? (
+              <div className="admin-span-2 admin-volunteer-id-link-panel">
+                <strong>Volunteer ID download link</strong>
+                {editingVolunteer.idDownloadToken ? (
+                  <a href={`/volunteer-id/${editingVolunteer.idDownloadToken}`} target="_blank" rel="noreferrer">{`${window.location.origin}/volunteer-id/${editingVolunteer.idDownloadToken}`}</a>
+                ) : <span>The link will be created when the volunteer is saved.</span>}
+                <div className="admin-table-actions">
+                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken} onClick={copyVolunteerIdLink}>{volunteerIdLinkCopied ? "Link copied" : "Copy ID link"}</button>
+                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken || isResendingVolunteerId} onClick={resendVolunteerIdEmail}>{isResendingVolunteerId ? "Sending…" : "Resend ID link by email"}</button>
+                </div>
+              </div>
+            ) : null}
             <label className="admin-span-2">
               About the volunteer (optional)
               <textarea rows="3" maxLength="600" value={volunteerFormState.about} onChange={(event) => setVolunteerFormState((current) => ({ ...current, about: event.target.value }))} placeholder="A short introduction or description of their work" />

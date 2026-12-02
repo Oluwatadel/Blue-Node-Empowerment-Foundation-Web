@@ -338,6 +338,7 @@ export default async function handler(req, res) {
       const volunteers = await loadVolunteers(pool);
       const nextVolunteer = volunteers.find((entry) => entry.id === id) ?? null;
       let emailDelivery = null;
+      let idEmailDelivery = null;
       if (
         nextVolunteer && nextStatus === "active" &&
         (existingVolunteer?.status !== "active" || body?.resendApprovalEmail === true)
@@ -359,7 +360,21 @@ export default async function handler(req, res) {
           html: `<p>Congratulations ${safeName},</p><p>Your Blue Node volunteer application has been approved.</p><p><strong>Position:</strong> ${safePosition}<br><strong>Volunteer ID:</strong> ${safeCode}</p><p><a href="${safeProfileUrl}">Open your public volunteer profile</a></p><p><a href="${safeIdDownloadUrl}">Download your volunteer ID as a PDF</a></p><p>The ID download link is private to your approval email. Blue Node Foundation</p>`
         });
       }
-      sendJson(res, 200, { volunteer: nextVolunteer, emailDelivery });
+      if (nextVolunteer && nextStatus === "active" && body?.resendIdEmail === true) {
+        const forwardedHost = req.headers?.["x-forwarded-host"] || req.headers?.host || "localhost:5173";
+        const forwardedProtocol = req.headers?.["x-forwarded-proto"] || (process.env.NODE_ENV === "production" ? "https" : "http");
+        const siteUrl = String(process.env.PUBLIC_SITE_URL || `${forwardedProtocol}://${forwardedHost}`).replace(/\/$/, "");
+        const idDownloadUrl = `${siteUrl}/volunteer-id/${nextVolunteer.idDownloadToken}`;
+        const safeName = escapeEmailHtml(nextVolunteer.name);
+        const safeIdDownloadUrl = escapeEmailHtml(idDownloadUrl);
+        idEmailDelivery = await sendResendEmail({
+          to: nextVolunteer.email,
+          subject: "Your Blue Node volunteer ID download link",
+          text: `Hello ${nextVolunteer.name}, your Blue Node volunteer ID can be downloaded as a PDF here: ${idDownloadUrl}. Keep this link private.`,
+          html: `<p>Hello ${safeName},</p><p>Here is your secure link to download your Blue Node volunteer ID as a PDF:</p><p><a href="${safeIdDownloadUrl}">Download your volunteer ID</a></p><p>Keep this link private. Blue Node Foundation</p>`
+        });
+      }
+      sendJson(res, 200, { volunteer: nextVolunteer, emailDelivery, idEmailDelivery });
       return;
     }
 
