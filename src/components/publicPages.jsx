@@ -804,6 +804,7 @@ export function VolunteerPage({ onSubmitVolunteer }) {
 
 export function VolunteerProfilePage({ profileToken }) {
   const [state, setState] = useState({ status: "loading", volunteer: null });
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -826,40 +827,53 @@ export function VolunteerProfilePage({ profileToken }) {
 
   const volunteer = state.volunteer;
   const socialLabels = { website: "Website", facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", tiktok: "TikTok" };
+  const socials = Object.entries(volunteer.socialLinks || {});
+  const primarySocial = socials[0];
   return (
     <main className="page-main volunteer-profile-page">
       <section className="volunteer-profile-layout">
-        <header className="volunteer-profile-heading">
-          <h1>Profile</h1>
-          <p>{volunteer.occupation || volunteer.position || "Blue Node Volunteer"}</p>
-        </header>
-        <div className="volunteer-profile-grid">
-          <article className="volunteer-profile-about">
-            <h2>About me</h2>
-            <p>{volunteer.about || "I volunteer with Blue Node Foundation to support stronger, healthier communities."}</p>
-          </article>
-          <div className="volunteer-profile-portrait">
-            <img src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+        <div className="volunteer-profile-banner" aria-hidden="true"><i /><i /><i /><i /></div>
+        <article className="volunteer-profile-card">
+          <img className="volunteer-profile-avatar" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
+          <nav className="volunteer-profile-actions-row" aria-label="Profile actions">
+            {primarySocial ? (
+              <a href={primarySocial[1]} target="_blank" rel="noreferrer" className="volunteer-profile-action-link">
+                <span aria-hidden="true">↗</span> Connect
+              </a>
+            ) : <span />}
+            <a className="volunteer-profile-action-link" href="/contact"><span aria-hidden="true">✉</span> Message</a>
+          </nav>
+          <div className="volunteer-profile-summary">
+            <p className="volunteer-profile-kicker">Blue Node Foundation · Volunteer</p>
+            <h1>{volunteer.name}</h1>
+            <p className="volunteer-profile-location">{[volunteer.position, volunteer.location].filter(Boolean).join(" · ")}</p>
+            {volunteer.occupation ? <p className="volunteer-profile-occupation">{volunteer.occupation}</p> : null}
           </div>
-          <aside className="volunteer-profile-details" aria-labelledby="volunteer-profile-details-heading">
-            <h2 id="volunteer-profile-details-heading">Details</h2>
-            <dl>
-              <div><dt>Name:</dt><dd>{volunteer.name}</dd></div>
-              <div><dt>Role:</dt><dd>{volunteer.position}</dd></div>
-              {volunteer.occupation ? <div><dt>Occupation:</dt><dd>{volunteer.occupation}</dd></div> : null}
-              {volunteer.location ? <div><dt>Location:</dt><dd>{volunteer.location}</dd></div> : null}
-            </dl>
-            {Object.entries(volunteer.socialLinks || {}).length ? (
-              <nav className="volunteer-profile-socials" aria-label="Volunteer social profiles">
-                {Object.entries(volunteer.socialLinks).map(([platform, href]) => (
-                  <a key={platform} href={href} target="_blank" rel="noreferrer" aria-label={socialLabels[platform] || platform} title={socialLabels[platform] || platform}>
-                    <SocialIcon type={platform} />
-                  </a>
-                ))}
-              </nav>
-            ) : null}
-          </aside>
-        </div>
+          <button
+            type="button"
+            className="volunteer-profile-more"
+            aria-expanded={detailsExpanded}
+            onClick={() => setDetailsExpanded((expanded) => !expanded)}
+          >
+            {detailsExpanded ? "Show less" : "Show more"}
+          </button>
+          {detailsExpanded ? (
+            <div className="volunteer-profile-expanded" id="volunteer-profile-details">
+              {volunteer.about ? <section><h2>About</h2><p>{volunteer.about}</p></section> : null}
+              {volunteer.occupation ? <section><h2>Occupation</h2><p>{volunteer.occupation}</p></section> : null}
+              {volunteer.location ? <section><h2>Location</h2><p>{volunteer.location}</p></section> : null}
+              {socials.length ? (
+                <nav className="volunteer-profile-socials" aria-label="Volunteer social profiles">
+                  {socials.map(([platform, href]) => (
+                    <a key={platform} href={href} target="_blank" rel="noreferrer" aria-label={socialLabels[platform] || platform} title={socialLabels[platform] || platform}>
+                      <SocialIcon type={platform} /><span>{socialLabels[platform] || platform}</span>
+                    </a>
+                  ))}
+                </nav>
+              ) : null}
+            </div>
+          ) : null}
+        </article>
         </section>
     </main>
   );

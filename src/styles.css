@@ -7690,110 +7690,49 @@ body {
   }
 }
 
-/* Public volunteer profile: compact reference layout with a mobile-first stack. */
-.volunteer-profile-page {
-  min-height: 70vh;
-  background: #fff;
-  color: #111827;
-}
+/* Volunteer identity profile inspired by the supplied reference, in Blue Node colors. */
+.volunteer-profile-page { min-height: 72vh; background: #f8fafc; color: #5f636b; }
+.volunteer-profile-layout { position: relative; isolation: isolate; width: 100%; min-height: 790px; padding: 1px 20px 64px; overflow: hidden; }
+.volunteer-profile-banner { position: absolute; z-index: -1; top: 0; left: 50%; width: 100vw; height: 330px; overflow: hidden; transform: translateX(-50%); background: linear-gradient(118deg, #1652bd 0%, #087fca 58%, #35b8de 100%); }
+.volunteer-profile-banner::after { position: absolute; inset: 0; content: ""; background: linear-gradient(120deg, transparent 40%, rgba(255,255,255,.1)); }
+.volunteer-profile-banner i { position: absolute; display: block; border-radius: 50%; background: rgba(255,255,255,.1); }
+.volunteer-profile-banner i:nth-child(1) { width: 150px; height: 150px; top: -44px; left: 4%; }
+.volunteer-profile-banner i:nth-child(2) { width: 220px; height: 220px; top: 36px; left: 19%; }
+.volunteer-profile-banner i:nth-child(3) { width: 170px; height: 170px; top: 84px; right: 24%; }
+.volunteer-profile-banner i:nth-child(4) { width: 74px; height: 74px; top: 32px; right: 8%; }
+.volunteer-profile-card { position: relative; width: min(100%, 940px); min-height: 570px; margin: 186px auto 0; padding: 174px 42px 54px; border-radius: 34px; background: #fff; box-shadow: 0 18px 38px rgba(15, 34, 68, .14); text-align: center; }
+.volunteer-profile-avatar { position: absolute; top: -72px; left: 50%; width: 168px; height: 168px; transform: translateX(-50%); border: 7px solid #fff; border-radius: 50%; background: #e9eef6; box-shadow: 0 10px 26px rgba(16, 36, 73, .16); object-fit: cover; }
+.volunteer-profile-actions-row { position: absolute; top: 52px; right: 6%; left: 6%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.volunteer-profile-action-link { display: inline-flex; align-items: center; gap: 9px; color: var(--primary, #1652bd); font-weight: 600; text-decoration: none; }
+.volunteer-profile-action-link:hover { color: var(--accent, #ef7628); }
+.volunteer-profile-action-link span { font-size: 1.3rem; }
+.volunteer-profile-summary { max-width: 680px; margin: 0 auto; }
+.volunteer-profile-kicker { margin: 0 0 8px; color: var(--primary, #1652bd); font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.volunteer-profile-summary h1 { margin: 0; color: #5d6067; font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+.volunteer-profile-location { margin: 12px 0 0; color: #777b83; font-size: 1.05rem; }
+.volunteer-profile-occupation { margin: 44px 0 0; color: #71747c; font-size: clamp(1rem, 2.4vw, 1.25rem); }
+.volunteer-profile-more { display: inline-flex; min-width: 152px; min-height: 54px; align-items: center; justify-content: center; margin: 52px auto 0; padding: 12px 26px; border: 0; border-radius: 999px; background: linear-gradient(110deg, #1652bd, #168bd0); box-shadow: 0 5px 12px rgba(22, 82, 189, .2); color: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+.volunteer-profile-more:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(22, 82, 189, .25); }
+.volunteer-profile-expanded { display: grid; gap: 20px; max-width: 670px; margin: 32px auto 0; padding-top: 26px; border-top: 1px solid #e7eaf0; text-align: left; }
+.volunteer-profile-expanded section h2 { margin: 0 0 7px; color: #192a45; font-size: 1rem; }
+.volunteer-profile-expanded section p { margin: 0; color: #626873; line-height: 1.7; overflow-wrap: anywhere; }
+.volunteer-profile-socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px; }
+.volunteer-profile-socials a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid #e5eaf2; border-radius: 999px; color: #174c9f; text-decoration: none; }
+.volunteer-profile-socials a:hover { border-color: #9bbbe8; background: #f3f7fd; }
+.volunteer-profile-socials svg { width: 18px; height: 18px; }
 
-.volunteer-profile-layout {
-  width: min(100% - 32px, 1080px);
-  margin: 0 auto;
-  padding: clamp(32px, 7vw, 74px) 0 64px;
-}
-
-.volunteer-profile-heading {
-  margin: 0 auto clamp(34px, 7vw, 64px);
-  text-align: center;
-}
-
-.volunteer-profile-heading h1 {
-  margin: 0;
-  color: #101828;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 500;
-  line-height: 1.1;
-}
-
-.volunteer-profile-heading p {
-  margin: 12px 0 0;
-  color: #4b5563;
-  font-size: clamp(1rem, 2.2vw, 1.15rem);
-}
-
-.volunteer-profile-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(28px, 6vw, 74px);
-}
-
-.volunteer-profile-grid h2 {
-  margin: 0 0 16px;
-  color: #111827;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.volunteer-profile-about p {
-  margin: 0;
-  color: #374151;
-  font-size: .96rem;
-  line-height: 1.85;
-  overflow-wrap: anywhere;
-}
-
-.volunteer-profile-portrait {
-  display: flex;
-  justify-content: center;
-}
-
-.volunteer-profile-portrait img {
-  display: block;
-  width: min(100%, 220px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #eef0f3;
-}
-
-.volunteer-profile-details dl {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-}
-
-.volunteer-profile-details dl div { display: grid; gap: 4px; min-width: 0; }
-.volunteer-profile-details dt { color: #111827; font-weight: 700; }
-.volunteer-profile-details dd { margin: 0; color: #374151; overflow-wrap: anywhere; }
-
-.volunteer-profile-socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.volunteer-profile-socials a {
-  display: inline-flex;
-  width: 24px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  color: #111827;
-}
-
-.volunteer-profile-socials svg { width: 20px; height: 20px; }
-
-@media (max-width: 700px) {
-  .volunteer-profile-layout { width: min(100% - 36px, 460px); padding: 36px 0 48px; }
-  .volunteer-profile-heading { margin-bottom: 28px; }
-  .volunteer-profile-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .volunteer-profile-portrait { grid-row: 1; }
-  .volunteer-profile-portrait img { width: min(58vw, 210px); }
-  .volunteer-profile-about { grid-row: 2; }
-  .volunteer-profile-details { grid-row: 3; }
+@media (max-width: 600px) {
+  .volunteer-profile-layout { min-height: 660px; padding: 1px 14px 42px; }
+  .volunteer-profile-banner { height: 250px; }
+  .volunteer-profile-card { min-height: 0; margin-top: 144px; padding: 126px 22px 34px; border-radius: 26px; }
+  .volunteer-profile-avatar { top: -58px; width: 138px; height: 138px; border-width: 6px; }
+  .volunteer-profile-actions-row { top: 30px; right: 20px; left: 20px; }
+  .volunteer-profile-action-link { gap: 5px; font-size: .88rem; }
+  .volunteer-profile-summary h1 { font-size: clamp(1.75rem, 8vw, 2.35rem); }
+  .volunteer-profile-location { font-size: .95rem; line-height: 1.5; }
+  .volunteer-profile-occupation { margin-top: 28px; font-size: 1rem; line-height: 1.55; }
+  .volunteer-profile-more { min-height: 50px; margin-top: 34px; }
+  .volunteer-profile-expanded { margin-top: 24px; padding-top: 22px; }
 }
 
 @media print {
