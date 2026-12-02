@@ -122,6 +122,10 @@ export async function fetchVolunteerProfile(profileToken) {
   return requestJson(`/api/volunteers?profile=${encodeURIComponent(profileToken)}`);
 }
 
+export async function fetchVolunteerIdDownload(downloadToken) {
+  return requestJson(`/api/volunteers?id=${encodeURIComponent(downloadToken)}`);
+}
+
 export async function uploadVolunteerPhoto(file) {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file?.type)) {

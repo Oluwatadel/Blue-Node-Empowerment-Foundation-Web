@@ -17,7 +17,7 @@ import {
   sortTeamEntries
 } from "../lib/siteUtils.js";
 import { AutoPlayCarousel, Countdown, DriveImage, ManagedImage, PageShell, SocialIcon, VolunteerIdCardSet } from "./shared.jsx";
-import { fetchVolunteerProfile, uploadVolunteerPhoto } from "../lib/contentApi.js";
+import { fetchVolunteerIdDownload, fetchVolunteerProfile, uploadVolunteerPhoto } from "../lib/contentApi.js";
 
 function normalizeUsersForView(users = [], portfolios = []) {
   const normalizedPortfolios = normalizePortfolioCategories(portfolios);
@@ -596,7 +596,8 @@ export function VolunteerPage({ onSubmitVolunteer }) {
     phoneNumber: "",
     email: "",
     photoUrl: "",
-    publicProfileConsent: false
+    publicProfileConsent: false,
+    publicDetailsConsent: false
   });
   const [submissionState, setSubmissionState] = useState({ status: "idle", note: "" });
   const [photoState, setPhotoState] = useState({ status: "idle", note: "" });
@@ -634,6 +635,7 @@ export function VolunteerPage({ onSubmitVolunteer }) {
         email: formState.email.trim(),
         photoUrl: formState.photoUrl,
         publicProfileConsent: formState.publicProfileConsent,
+        publicDetailsConsent: formState.publicDetailsConsent,
         createdAt: new Date().toISOString()
       });
       const applicantEmailStatus = result?.emailDelivery?.applicant;
@@ -644,7 +646,8 @@ export function VolunteerPage({ onSubmitVolunteer }) {
         phoneNumber: "",
         email: "",
         photoUrl: "",
-        publicProfileConsent: false
+        publicProfileConsent: false,
+        publicDetailsConsent: false
       });
       setPhotoState({ status: "idle", note: "" });
       setSubmissionState({
@@ -774,7 +777,15 @@ export function VolunteerPage({ onSubmitVolunteer }) {
                 onChange={(event) => setFormState((current) => ({ ...current, publicProfileConsent: event.target.checked }))}
                 required
               />
-              <span>I agree that my name, photo, volunteer ID, and assigned position may appear on a public profile if Blue Node activates my volunteer record. My contact details will not appear on that page.</span>
+              <span>I agree that my name, photo, and assigned position may appear on a public profile if Blue Node activates my volunteer record. My volunteer ID and contact details will not appear on that page.</span>
+            </label>
+            <label className="volunteer-consent-field volunteer-optional-consent-field">
+              <input
+                type="checkbox"
+                checked={formState.publicDetailsConsent}
+                onChange={(event) => setFormState((current) => ({ ...current, publicDetailsConsent: event.target.checked }))}
+              />
+              <span>Optional: I agree that a short bio, occupation, general location, and social links that I provide may appear on my public profile. My full address and date of birth will stay private.</span>
             </label>
             {submissionState.note ? (
               <p className={submissionState.status === "error" ? "contact-form-status error" : "contact-form-status"}>
@@ -814,29 +825,69 @@ export function VolunteerProfilePage({ profileToken }) {
   }
 
   const volunteer = state.volunteer;
-  const profileUrl = `${window.location.origin}/volunteer/${profileToken}`;
+  const socialLabels = { website: "Website", facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", tiktok: "TikTok" };
   return (
     <main className="page-main volunteer-profile-page">
-      <section className="section-shell page-section">
-        <section className="volunteer-public-profile" aria-labelledby="volunteer-public-name">
-          <img src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
-          <div className="volunteer-public-profile-copy">
-            <span className="volunteer-public-status"><i /> Active volunteer</span>
-            <h1 id="volunteer-public-name">{volunteer.name}</h1>
-            <p>{volunteer.position}</p>
-            <dl>
-              <div><dt>Volunteer ID</dt><dd>{volunteer.volunteerCode}</dd></div>
-              <div><dt>Profile status</dt><dd>Active</dd></div>
-            </dl>
+      <section className="volunteer-profile-layout">
+        <header className="volunteer-profile-heading">
+          <h1>Profile</h1>
+          <p>{volunteer.occupation || volunteer.position || "Blue Node Volunteer"}</p>
+        </header>
+        <div className="volunteer-profile-grid">
+          <article className="volunteer-profile-about">
+            <h2>About me</h2>
+            <p>{volunteer.about || "I volunteer with Blue Node Foundation to support stronger, healthier communities."}</p>
+          </article>
+          <div className="volunteer-profile-portrait">
+            <img src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
           </div>
+          <aside className="volunteer-profile-details" aria-labelledby="volunteer-profile-details-heading">
+            <h2 id="volunteer-profile-details-heading">Details</h2>
+            <dl>
+              <div><dt>Name:</dt><dd>{volunteer.name}</dd></div>
+              <div><dt>Role:</dt><dd>{volunteer.position}</dd></div>
+              {volunteer.occupation ? <div><dt>Occupation:</dt><dd>{volunteer.occupation}</dd></div> : null}
+              {volunteer.location ? <div><dt>Location:</dt><dd>{volunteer.location}</dd></div> : null}
+            </dl>
+            {Object.entries(volunteer.socialLinks || {}).length ? (
+              <nav className="volunteer-profile-socials" aria-label="Volunteer social profiles">
+                {Object.entries(volunteer.socialLinks).map(([platform, href]) => (
+                  <a key={platform} href={href} target="_blank" rel="noreferrer" aria-label={socialLabels[platform] || platform} title={socialLabels[platform] || platform}>
+                    <SocialIcon type={platform} />
+                  </a>
+                ))}
+              </nav>
+            ) : null}
+          </aside>
+        </div>
         </section>
-        <VolunteerIdCardSet
-          volunteer={volunteer}
-          profileUrl={profileUrl}
-          templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined}
-        />
+    </main>
+  );
+}
+
+export function VolunteerIdDownloadPage({ downloadToken }) {
+  const [state, setState] = useState({ status: "loading", volunteer: null });
+
+  useEffect(() => {
+    let current = true;
+    fetchVolunteerIdDownload(downloadToken)
+      .then(({ volunteer }) => { if (current) setState({ status: "ready", volunteer }); })
+      .catch(() => { if (current) setState({ status: "inactive", volunteer: null }); });
+    return () => { current = false; };
+  }, [downloadToken]);
+
+  if (state.status === "loading") return <main className="page-main"><section className="page-heading"><p>Loading your ID…</p></section></main>;
+  if (state.status !== "ready" || !state.volunteer) return <PageShell kicker="Volunteer ID" title="This ID link is not active." body="Ask the Blue Node team to resend your approval email if your volunteer profile is active." />;
+
+  const volunteer = state.volunteer;
+  const profileUrl = `${window.location.origin}/volunteer/${volunteer.profileToken}`;
+  return (
+    <main className="page-main volunteer-id-download-page">
+      <section className="section-shell page-section">
+        <div className="volunteer-id-download-heading"><p className="section-kicker">Blue Node Foundation</p><h1>Your volunteer ID</h1><p>Save both sides of your card as a PDF from the print dialog.</p></div>
+        <VolunteerIdCardSet volunteer={volunteer} profileUrl={profileUrl} templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined} />
         <button id="download-volunteer-id" type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download ID as PDF</button>
-        <p className="volunteer-profile-caption">In the print dialog, choose Save as PDF. The front and back are included on separate pages. Scan the front QR code to verify this active profile.</p>
+        <p className="volunteer-profile-caption">Choose <strong>Save as PDF</strong> in the print dialog. The front and back are on separate pages.</p>
       </section>
     </main>
   );

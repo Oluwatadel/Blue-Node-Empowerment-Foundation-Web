@@ -7689,3 +7689,118 @@ body {
     display: none !important;
   }
 }
+
+/* Public volunteer profile: compact reference layout with a mobile-first stack. */
+.volunteer-profile-page {
+  min-height: 70vh;
+  background: #fff;
+  color: #111827;
+}
+
+.volunteer-profile-layout {
+  width: min(100% - 32px, 1080px);
+  margin: 0 auto;
+  padding: clamp(32px, 7vw, 74px) 0 64px;
+}
+
+.volunteer-profile-heading {
+  margin: 0 auto clamp(34px, 7vw, 64px);
+  text-align: center;
+}
+
+.volunteer-profile-heading h1 {
+  margin: 0;
+  color: #101828;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.volunteer-profile-heading p {
+  margin: 12px 0 0;
+  color: #4b5563;
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+}
+
+.volunteer-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 74px);
+}
+
+.volunteer-profile-grid h2 {
+  margin: 0 0 16px;
+  color: #111827;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.volunteer-profile-about p {
+  margin: 0;
+  color: #374151;
+  font-size: .96rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.volunteer-profile-portrait {
+  display: flex;
+  justify-content: center;
+}
+
+.volunteer-profile-portrait img {
+  display: block;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #eef0f3;
+}
+
+.volunteer-profile-details dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.volunteer-profile-details dl div { display: grid; gap: 4px; min-width: 0; }
+.volunteer-profile-details dt { color: #111827; font-weight: 700; }
+.volunteer-profile-details dd { margin: 0; color: #374151; overflow-wrap: anywhere; }
+
+.volunteer-profile-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.volunteer-profile-socials a {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  color: #111827;
+}
+
+.volunteer-profile-socials svg { width: 20px; height: 20px; }
+
+@media (max-width: 700px) {
+  .volunteer-profile-layout { width: min(100% - 36px, 460px); padding: 36px 0 48px; }
+  .volunteer-profile-heading { margin-bottom: 28px; }
+  .volunteer-profile-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .volunteer-profile-portrait { grid-row: 1; }
+  .volunteer-profile-portrait img { width: min(58vw, 210px); }
+  .volunteer-profile-about { grid-row: 2; }
+  .volunteer-profile-details { grid-row: 3; }
+}
+
+@media print {
+  .volunteer-id-download-page .page-section { display: block !important; padding: 0 !important; }
+  .volunteer-id-download-heading,
+  .volunteer-id-download-page .volunteer-profile-actions,
+  .volunteer-id-download-page .volunteer-profile-caption { display: none !important; }
+  .volunteer-id-download-page .volunteer-id-card-set,
+  .volunteer-id-download-page .volunteer-id-card-set * { visibility: visible !important; }
+}

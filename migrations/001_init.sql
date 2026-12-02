@@ -72,6 +72,15 @@ CREATE TABLE IF NOT EXISTS volunteers (
   profile_token TEXT NOT NULL DEFAULT '',
   card_template TEXT NOT NULL DEFAULT 'classic',
   public_profile_consent BOOLEAN NOT NULL DEFAULT FALSE,
+  public_details_consent BOOLEAN NOT NULL DEFAULT FALSE,
+  id_download_token TEXT NOT NULL DEFAULT '',
+  about TEXT NOT NULL DEFAULT '',
+  occupation TEXT NOT NULL DEFAULT '',
+  birth_day SMALLINT,
+  birth_month SMALLINT,
+  birth_year SMALLINT,
+  address TEXT NOT NULL DEFAULT '',
+  social_links JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TEXT NOT NULL
 );
 
@@ -96,8 +105,18 @@ ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS position TEXT NOT NULL
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS profile_token TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS card_template TEXT NOT NULL DEFAULT 'classic';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS public_profile_consent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS public_details_consent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS id_download_token TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS about TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS occupation TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS birth_day SMALLINT;
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS birth_month SMALLINT;
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS birth_year SMALLINT;
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS social_links JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE IF EXISTS volunteers ALTER COLUMN status SET DEFAULT 'pending';
 
 UPDATE volunteers SET profile_token = gen_random_uuid()::text WHERE profile_token = '';
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_profile_token_unique ON volunteers (profile_token);
+CREATE UNIQUE INDEX IF NOT EXISTS volunteers_id_download_token_unique ON volunteers (id_download_token) WHERE id_download_token <> '';
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_code_unique ON volunteers (volunteer_code) WHERE volunteer_code <> '';

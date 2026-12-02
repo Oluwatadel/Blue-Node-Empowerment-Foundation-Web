@@ -56,6 +56,7 @@ import {
   TeamPage,
   SocialsPage,
   VolunteerPage,
+  VolunteerIdDownloadPage,
   VolunteerProfilePage
 } from "./components/publicPages.jsx";
 
@@ -125,6 +126,9 @@ export default function App() {
   const selectedEvent = useMemo(() => getSelectedEvent(window.location.pathname, events), [events, route]);
   const selectedVolunteerToken = route === "volunteer-profile"
     ? decodeURIComponent(window.location.pathname.replace(/^\/volunteer\//, ""))
+    : "";
+  const selectedVolunteerIdToken = route === "volunteer-id-download"
+    ? decodeURIComponent(window.location.pathname.replace(/^\/volunteer-id\//, ""))
     : "";
   const activeNavRoute = getActiveNavRoute(route);
   const isAdminRoute = route === "admin";
@@ -660,6 +664,10 @@ export default function App() {
 
     if (route === "volunteer-profile") {
       return <VolunteerProfilePage profileToken={selectedVolunteerToken} />;
+    }
+
+    if (route === "volunteer-id-download") {
+      return <VolunteerIdDownloadPage downloadToken={selectedVolunteerIdToken} />;
     }
 
     if (route === "admin") {

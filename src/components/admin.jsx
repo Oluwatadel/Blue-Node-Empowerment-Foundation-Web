@@ -313,7 +313,7 @@ export function AdminDashboard({
   const [editingUser, setEditingUser] = useState(null);
   const [convertingVolunteer, setConvertingVolunteer] = useState(null);
   const [editingVolunteer, setEditingVolunteer] = useState(null);
-  const [volunteerFormState, setVolunteerFormState] = useState({ volunteerCode: "", position: "", status: "pending", cardTemplate: "classic" });
+  const [volunteerFormState, setVolunteerFormState] = useState({ volunteerCode: "", position: "", status: "pending", cardTemplate: "classic", about: "", occupation: "", birthDay: "", birthMonth: "", birthYear: "", address: "", socialLinks: {} });
   const [volunteerNotice, setVolunteerNotice] = useState("");
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
   const [volunteerLinkCopied, setVolunteerLinkCopied] = useState(false);
@@ -672,7 +672,14 @@ export function AdminDashboard({
       volunteerCode: volunteer.volunteerCode || "",
       position: volunteer.position || "",
       status: volunteer.status || "pending",
-      cardTemplate: volunteer.cardTemplate || "classic"
+      cardTemplate: volunteer.cardTemplate || "classic",
+      about: volunteer.about || "",
+      occupation: volunteer.occupation || "",
+      birthDay: volunteer.birthDay || "",
+      birthMonth: volunteer.birthMonth || "",
+      birthYear: volunteer.birthYear || "",
+      address: volunteer.address || "",
+      socialLinks: volunteer.socialLinks || {}
     });
     setVolunteerLinkCopied(false);
     setVolunteerNotice("");
@@ -2152,6 +2159,52 @@ export function AdminDashboard({
               </select>
             </label>
             <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
+            <label className="admin-span-2">
+              About the volunteer (optional)
+              <textarea rows="3" maxLength="600" value={volunteerFormState.about} onChange={(event) => setVolunteerFormState((current) => ({ ...current, about: event.target.value }))} placeholder="A short introduction or description of their work" />
+            </label>
+            <label>
+              Occupation (optional)
+              <input value={volunteerFormState.occupation} onChange={(event) => setVolunteerFormState((current) => ({ ...current, occupation: event.target.value }))} placeholder="Teacher, nurse, student…" />
+            </label>
+            <div className="admin-form-field">
+              <span>Date of birth (private, optional)</span>
+              <div className="admin-form-grid">
+                <input aria-label="Birth day" type="number" min="1" max="31" placeholder="Day" value={volunteerFormState.birthDay} onChange={(event) => setVolunteerFormState((current) => ({ ...current, birthDay: event.target.value }))} />
+                <input aria-label="Birth month" type="number" min="1" max="12" placeholder="Month" value={volunteerFormState.birthMonth} onChange={(event) => setVolunteerFormState((current) => ({ ...current, birthMonth: event.target.value }))} />
+                <input aria-label="Birth year" type="number" min="1900" max="2100" placeholder="Year" value={volunteerFormState.birthYear} onChange={(event) => setVolunteerFormState((current) => ({ ...current, birthYear: event.target.value }))} />
+              </div>
+            </div>
+            <label className="admin-span-2">
+              Full address (private, optional)
+              <textarea rows="2" value={volunteerFormState.address} onChange={(event) => setVolunteerFormState((current) => ({ ...current, address: event.target.value }))} placeholder="Full address (never shown on the public profile)" />
+            </label>
+            <p className="admin-span-2 admin-field-hint">Optional public details and social links appear only when the volunteer has separately consented. Date of birth and full address always stay private.</p>
+            <p className="admin-span-2 admin-field-hint">Optional details consent: {editingVolunteer.publicDetailsConsent ? "Recorded" : "Not recorded — the public profile will show only their name, photo, and role."}</p>
+            <label>
+              Website URL
+              <input type="url" value={volunteerFormState.socialLinks.website || ""} onChange={(event) => setVolunteerFormState((current) => ({ ...current, socialLinks: { ...current.socialLinks, website: event.target.value } }))} placeholder="https://" />
+            </label>
+            <label>
+              Facebook URL
+              <input type="url" value={volunteerFormState.socialLinks.facebook || ""} onChange={(event) => setVolunteerFormState((current) => ({ ...current, socialLinks: { ...current.socialLinks, facebook: event.target.value } }))} placeholder="https://facebook.com/…" />
+            </label>
+            <label>
+              Instagram URL
+              <input type="url" value={volunteerFormState.socialLinks.instagram || ""} onChange={(event) => setVolunteerFormState((current) => ({ ...current, socialLinks: { ...current.socialLinks, instagram: event.target.value } }))} placeholder="https://instagram.com/…" />
+            </label>
+            <label>
+              LinkedIn URL
+              <input type="url" value={volunteerFormState.socialLinks.linkedin || ""} onChange={(event) => setVolunteerFormState((current) => ({ ...current, socialLinks: { ...current.socialLinks, linkedin: event.target.value } }))} placeholder="https://linkedin.com/…" />
+            </label>
+            <label>
+              X URL
+              <input type="url" value={volunteerFormState.socialLinks.x || ""} onChange={(event) => setVolunteerFormState((current) => ({ ...current, socialLinks: { ...current.socialLinks, x: event.target.value } }))} placeholder="https://x.com/…" />
+            </label>
+            <label>
+              TikTok URL
+              <input type="url" value={volunteerFormState.socialLinks.tiktok || ""} onChange={(event) => setVolunteerFormState((current) => ({ ...current, socialLinks: { ...current.socialLinks, tiktok: event.target.value } }))} placeholder="https://tiktok.com/@…" />
+            </label>
             {volunteerNotice ? <p className="admin-span-2 admin-field-hint" role="status">{volunteerNotice}</p> : null}
             {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
               <div className="admin-span-2">

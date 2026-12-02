@@ -353,6 +353,10 @@ export function getRouteFromPath(pathname) {
     return "event-detail";
   }
 
+  if (path.startsWith("/volunteer-id/")) {
+    return "volunteer-id-download";
+  }
+
   if (path.startsWith("/volunteer/")) {
     return "volunteer-profile";
   }
