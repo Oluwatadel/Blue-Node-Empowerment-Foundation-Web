@@ -1,5 +1,5 @@
-const SHELL_CACHE = "bluenode-shell-v2";
-const SHELL_FILES = ["/index.html", "/manifest.webmanifest", "/assets/images/Bluenode.jpg"];
+const SHELL_CACHE = "bluenode-shell-v3";
+const SHELL_FILES = ["/index.html", "/manifest.webmanifest", "/assets/images/Bluenode.jpg", "/assets/images/app-icon-180.png", "/assets/images/app-icon-192.png", "/assets/images/app-icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_FILES)));

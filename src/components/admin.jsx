@@ -139,7 +139,7 @@ export function AdminLogin({ onLogin, error, installPrompt, showInstallHelp, onI
               </button>
               {showInstallHelp ? (
                 <p className="admin-login-install-help" role="status">
-                  Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On iPhone or iPad, use Share, then Add to Home Screen.
+                  On iPhone or iPad, open this page in Safari, tap Share, choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>. On other devices, use the browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.
                 </p>
               ) : null}
             </div>
@@ -251,7 +251,8 @@ export function AdminDashboard({
   setEditingEvent,
   saveError,
   installPrompt,
-  onInstallApp
+  onInstallApp,
+  showInstallHelp = false
 }) {
   const emptyEventForm = {
     id: "",
@@ -1270,11 +1271,16 @@ export function AdminDashboard({
                   <path d="M9 4v16M13 9h4M13 12h4M13 15h4" />
                 </svg>
               </button>
-              {installPrompt ? (
+              <div className="admin-toolbar-install-wrap">
                 <button type="button" className="admin-toolbar-install" onClick={onInstallApp}>
-                  Install app
+                  {installPrompt ? "Install app" : "Install guide"}
                 </button>
-              ) : null}
+                {showInstallHelp ? (
+                  <p className="admin-toolbar-install-help" role="status">
+                    On iPhone or iPad, open this page in Safari, tap Share, choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>. On other devices, use the browser menu and choose Install app or Add to Home Screen.
+                  </p>
+                ) : null}
+              </div>
             </div>
             <div className="admin-toolbar-search">
               <input type="search" placeholder="Search Here" aria-label="Search dashboard" />

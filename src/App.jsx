@@ -674,6 +674,7 @@ export default function App() {
       return isAdminAuthenticated ? (
         <AdminDashboard
           installPrompt={installPrompt}
+          showInstallHelp={showInstallHelp}
           onInstallApp={handleInstallAdminApp}
           events={events}
           programs={programs}

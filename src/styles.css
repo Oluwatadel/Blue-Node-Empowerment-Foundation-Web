@@ -7771,6 +7771,12 @@ body {
 .admin-volunteer-id-link-panel { display: grid; gap: 10px; padding: 15px; border: 1px solid rgba(22,82,189,.18); border-radius: 14px; background: rgba(238,245,255,.72); }
 .admin-volunteer-id-link-panel > strong { color: var(--ink); }
 .admin-volunteer-id-link-panel > a { color: var(--primary); overflow-wrap: anywhere; }
+.admin-volunteer-id-link-panel .btn.secondary { color: #143d7a; background: #e8f0ff; border: 1px solid #b8ccef; }
+.admin-volunteer-id-link-panel .btn.secondary:hover:not(:disabled) { background: #dce9ff; }
+.admin-volunteer-id-link-panel .btn.secondary:disabled { color: #526079; opacity: .82; }
+
+.admin-toolbar-install-wrap { position: relative; }
+.admin-toolbar-install-help { position: absolute; z-index: 100; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 32px)); margin: 0; padding: 12px 14px; border: 1px solid #cbd8e9; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(10, 43, 112, .18); color: #35445b; font-size: .84rem; line-height: 1.5; }
 
 @media (max-width: 640px) {
   .admin-volunteer-filters { align-items: stretch; flex-direction: column; }
