@@ -681,7 +681,13 @@ export function AdminDashboard({
 
   function editCardTemplate(template) {
     setEditingCardTemplateId(template?.id || "");
-    setCardTemplateForm({ ...(template || defaultVolunteerCardTemplates[0]) });
+    const fallback = defaultVolunteerCardTemplates.find((item) => item.id === template?.id) || defaultVolunteerCardTemplates[0];
+    setCardTemplateForm({
+      ...fallback,
+      ...(template || {}),
+      frontHtml: template?.frontHtml || fallback.frontHtml,
+      backHtml: template?.backHtml || fallback.backHtml
+    });
     setCardTemplateNotice("");
   }
 
@@ -1793,7 +1799,7 @@ export function AdminDashboard({
                     </div>
                     <button type="button" className="btn secondary" onClick={() => editCardTemplate(null)}>New template</button>
                   </div>
-                  <p className="admin-id-template-help">No HTML coding needed. Set the brand colors and wording here; names, photos, volunteer IDs, roles, and QR codes are filled in automatically.</p>
+                  <p className="admin-id-template-help">Build a Blue Node ID with the brand colors, then edit either side in HTML. Volunteer details and profile QR codes fill in automatically. Scripts and embedded pages are blocked for safety.</p>
                   <div className="admin-form-grid admin-id-template-form">
                     <label>
                       Template name
@@ -1823,9 +1829,27 @@ export function AdminDashboard({
                       Back-of-card tagline
                       <textarea maxLength={140} rows={2} value={cardTemplateForm.tagline || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, tagline: event.target.value }))} />
                     </label>
+                    <details className="admin-span-2 admin-id-html-editor">
+                      <summary>Edit front of the ID in HTML</summary>
+                      <p>HTML and CSS are supported. Tokens: <code>{"{{name}}"}</code>, <code>{"{{position}}"}</code>, <code>{"{{volunteerId}}"}</code>, <code>{"{{photoUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{primaryColor}}"}</code>, <code>{"{{accentColor}}"}</code>.</p>
+                      <textarea aria-label="Front ID HTML template" spellCheck={false} maxLength={16000} rows={14} value={cardTemplateForm.frontHtml || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, frontHtml: event.target.value }))} />
+                    </details>
+                    <details className="admin-span-2 admin-id-html-editor">
+                      <summary>Edit back of the ID in HTML</summary>
+                      <p>Tokens: <code>{"{{tagline}}"}</code>, <code>{"{{contactEmail}}"}</code>, <code>{"{{profileUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{founderName}}"}</code>, <code>{"{{founderTitle}}"}</code>.</p>
+                      <textarea aria-label="Back ID HTML template" spellCheck={false} maxLength={16000} rows={14} value={cardTemplateForm.backHtml || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, backHtml: event.target.value }))} />
+                    </details>
                   </div>
                   <div className="admin-id-template-preview" style={{ "--id-template-primary": cardTemplateForm.primaryColor || "#1652bd", "--id-template-accent": cardTemplateForm.accentColor || "#ef7628" }} aria-label="Template color preview">
                     <span>BLUE NODE FOUNDATION</span><b>VOLUNTEER ID</b><i />
+                  </div>
+                  <div className="admin-id-live-preview">
+                    <p className="admin-card-label">Live preview</p>
+                    <VolunteerIdCardSet
+                      volunteer={{ name: "Alex Volunteer", position: "Community Volunteer", volunteerCode: "BNF-VOL-001", photoUrl: "/assets/images/Bluenode.jpg", cardTemplate: cardTemplateForm.id || "classic" }}
+                      profileUrl={`${window.location.origin}/volunteer/sample-profile`}
+                      templates={[{ ...cardTemplateForm, id: cardTemplateForm.id || "classic" }]}
+                    />
                   </div>
                   {cardTemplateNotice ? <p className="admin-field-hint" role="status">{cardTemplateNotice}</p> : null}
                   <button type="button" className="submit-btn" onClick={saveCardTemplate} disabled={isSavingCardTemplate}>

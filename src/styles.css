@@ -2288,6 +2288,16 @@ main,
 
 .volunteer-id-side-label { width: min(100%, 260px); }
 
+.volunteer-id-html-frame {
+  display: block;
+  width: min(100%, 260px);
+  aspect-ratio: 54 / 85.6;
+  border: 0;
+  border-radius: 14px;
+  background: #f4f8ff;
+  box-shadow: 0 14px 32px rgba(15, 47, 121, .16);
+}
+
 .volunteer-id-card {
   width: min(100%, 260px);
   aspect-ratio: 54 / 85.6;
@@ -3000,6 +3010,12 @@ main,
 .admin-id-template-swatch { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 10px; background: linear-gradient(145deg,var(--id-template-primary) 0 60%,var(--id-template-accent) 60%); }
 .admin-id-template-item > div { display: grid; flex: 1; gap: 3px; min-width: 0; }
 .admin-id-template-item small { color: var(--muted); font-size: .75rem; }
+.admin-id-html-editor { display: grid; gap: 10px; }
+.admin-id-html-editor summary { color: var(--primary-deep); font-weight: 800; cursor: pointer; }
+.admin-id-html-editor p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.55; }
+.admin-id-html-editor textarea { width: 100%; min-height: 220px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f7f9fc; color: var(--ink); font: .78rem/1.5 Consolas, "Courier New", monospace; tab-size: 2; }
+.admin-id-live-preview { display: grid; gap: 10px; min-width: 0; }
+.admin-id-live-preview > .admin-card-label { margin: 0; }
 
 @media (max-width: 760px) {
   .admin-id-template-layout { grid-template-columns: 1fr; }
@@ -3008,7 +3024,7 @@ main,
 
 @media (max-width: 600px) {
   .volunteer-id-card-set { grid-template-columns: 1fr; max-width: 320px; }
-  .volunteer-id-card { width: min(100%, 300px); }
+  .volunteer-id-html-frame { width: min(100%, 300px); }
   .volunteer-id-side-label { width: min(100%, 300px); }
 }
 
@@ -3022,7 +3038,7 @@ main,
   .volunteer-id-preview-side { display: flex; width: 210mm; height: 297mm; min-height: 297mm; align-items: center; justify-content: center; break-after: page; page-break-after: always; }
   .volunteer-id-preview-side:last-child { break-after: auto; page-break-after: auto; }
   .volunteer-id-side-label { display: none !important; }
-  .volunteer-id-card { display: grid; width: 54mm; min-width: 54mm; max-width: 54mm; height: 85.6mm; min-height: 85.6mm; max-height: 85.6mm; aspect-ratio: auto; margin: 0; border-radius: 3mm; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .volunteer-id-html-frame { width: 54mm; min-width: 54mm; max-width: 54mm; height: 85.6mm; min-height: 85.6mm; max-height: 85.6mm; aspect-ratio: auto; margin: 0; border-radius: 3mm; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 @media (max-width: 600px) {
@@ -3054,7 +3070,8 @@ main,
   }
 
   .volunteer-profile-page .volunteer-id-card,
-  .volunteer-id-card {
+  .volunteer-id-card,
+  .volunteer-id-html-frame {
     width: 54mm;
     min-width: 54mm;
     max-width: 54mm;
@@ -7616,16 +7633,20 @@ body {
     visibility: hidden !important;
   }
 
-  .volunteer-id-card,
-  .volunteer-id-card * {
+  .volunteer-id-card-set,
+  .volunteer-id-card-set * {
     visibility: visible !important;
   }
 
-  .volunteer-profile-page .volunteer-id-card {
+  .volunteer-profile-page .volunteer-id-html-frame {
     position: absolute;
     inset: 12mm auto auto 12mm;
-    width: 180mm;
-    max-width: 180mm;
+    width: 54mm;
+    min-width: 54mm;
+    max-width: 54mm;
+    height: 85.6mm;
+    min-height: 85.6mm;
+    max-height: 85.6mm;
     margin: 0;
     box-shadow: none;
     print-color-adjust: exact;

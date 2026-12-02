@@ -44,79 +44,79 @@ export function DriveImage({ fileId, alt, className }) {
   return <ManagedImage source={fileId} alt={alt} className={className} />;
 }
 
+function escapeTemplateValue(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function makeVolunteerCardDocument(markup, values) {
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString(String(markup || ""), "text/html");
+  parsed.querySelectorAll("script,iframe,object,embed,form,meta,base,link").forEach((element) => element.remove());
+
+  parsed.querySelectorAll("*").forEach((element) => {
+    [...element.attributes].forEach((attribute) => {
+      const name = attribute.name.toLowerCase();
+      const value = attribute.value.trim();
+      if (name.startsWith("on") || name === "srcdoc" || name === "action" || name === "formaction" || name === "target") {
+        element.removeAttribute(attribute.name);
+      } else if (name === "srcset" || name === "xlink:href" || (name === "href" && !value.startsWith("mailto:{{contactEmail}}")) || ((name === "src" || name === "poster") && !value.startsWith("{{") && !value.startsWith("/assets/"))) {
+        element.removeAttribute(attribute.name);
+      } else if (name === "style") {
+        element.setAttribute("style", value.replace(/@import[^;]+;?|url\s*\([^)]*\)|expression\s*\([^)]*\)/gi, ""));
+      }
+    });
+  });
+  parsed.querySelectorAll("style").forEach((style) => {
+    style.textContent = style.textContent.replace(/@import[^;]+;?|url\s*\([^)]*\)|expression\s*\([^)]*\)/gi, "");
+  });
+  parsed.head.insertAdjacentHTML("beforeend", "<style>*,*::before,*::after{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:Arial,Helvetica,sans-serif}</style>");
+
+  let documentHtml = `<!doctype html>${parsed.documentElement.outerHTML}`;
+  Object.entries(values).forEach(([key, value]) => {
+    documentHtml = documentHtml.split(`{{${key}}}`).join(escapeTemplateValue(value));
+  });
+  return documentHtml;
+}
+
 export function VolunteerIdCardSet({ volunteer, profileUrl, templates = [] }) {
   const templateId = volunteer.cardTemplate || "classic";
-  const template = templates.find((item) => item.id === templateId) || defaultVolunteerCardTemplate(templateId);
-  const themeClass = templateId === "modern" ? "modern" : "classic";
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(profileUrl)}`;
-  const themeStyle = {
-    "--volunteer-id-primary": template.primaryColor,
-    "--volunteer-id-accent": template.accentColor
+  const defaultTemplate = defaultVolunteerCardTemplate(templateId);
+  const savedTemplate = templates.find((item) => item.id === templateId) || {};
+  const template = {
+    ...defaultTemplate,
+    ...savedTemplate,
+    frontHtml: savedTemplate.frontHtml || defaultTemplate.frontHtml,
+    backHtml: savedTemplate.backHtml || defaultTemplate.backHtml
   };
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(profileUrl)}`;
+  const values = {
+    name: volunteer.name,
+    position: volunteer.position,
+    volunteerId: volunteer.volunteerCode,
+    photoUrl: volunteer.photoUrl || "/assets/images/Bluenode.jpg",
+    profileUrl,
+    qrCodeUrl: qrUrl,
+    primaryColor: template.primaryColor,
+    accentColor: template.accentColor,
+    tagline: template.tagline,
+    founderName: template.founderName,
+    founderTitle: template.founderTitle,
+    contactEmail: template.contactEmail
+  };
+  const frontDocument = makeVolunteerCardDocument(template.frontHtml, values);
+  const backDocument = makeVolunteerCardDocument(template.backHtml, values);
 
   return (
     <div className="volunteer-id-card-set">
       <section className="volunteer-id-preview-side">
         <p className="volunteer-id-side-label">Front of ID</p>
-        <article className={`volunteer-id-card volunteer-id-card-${themeClass} volunteer-id-card-front`} style={themeStyle}>
-          <header className="volunteer-id-header">
-            <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
-            <span className="volunteer-id-status"><i /> ACTIVE</span>
-          </header>
-          <div className="volunteer-id-front-content">
-            <div className="volunteer-id-photo-frame">
-              <img className="volunteer-id-photo" src={volunteer.photoUrl || "/assets/images/Bluenode.jpg"} alt={`${volunteer.name} profile`} />
-            </div>
-            <div className="volunteer-id-copy">
-              <small>BLUE NODE VOLUNTEER</small>
-              <strong>{volunteer.name}</strong>
-              <b>{volunteer.position}</b>
-            </div>
-            <div className="volunteer-id-front-details">
-              <div className="volunteer-id-number">
-                <span>VOLUNTEER ID</span>
-                <strong>{volunteer.volunteerCode}</strong>
-              </div>
-              <div className="volunteer-id-qr-wrap">
-                <img className="volunteer-id-qr" src={qrUrl} alt="QR code for the volunteer's active profile" />
-                <small>SCAN TO VERIFY</small>
-              </div>
-            </div>
-          </div>
-          <footer className="volunteer-id-front-footer">
-            <div className="volunteer-id-founder">
-              <span>Founder’s signature</span>
-              <strong className="volunteer-id-signature">{template.founderName}</strong>
-              <small>{template.founderTitle}</small>
-            </div>
-            <span className="volunteer-id-validity">Property of Blue Node Foundation</span>
-          </footer>
-        </article>
+        <iframe className="volunteer-id-html-frame" title={`${volunteer.name} volunteer ID front`} sandbox="" srcDoc={frontDocument} />
       </section>
-
       <section className="volunteer-id-preview-side">
         <p className="volunteer-id-side-label">Back of ID</p>
-        <article className={`volunteer-id-card volunteer-id-card-${themeClass} volunteer-id-card-back`} style={themeStyle}>
-          <header className="volunteer-id-back-header">
-            <img src="/assets/images/logo.PNG" alt="" className="volunteer-id-logo" />
-            <span><strong>EMPOWERING PEOPLE</strong><small>BLUE NODE FOUNDATION</small></span>
-          </header>
-          <p className="volunteer-id-tagline">{template.tagline}</p>
-          <div className="volunteer-id-back-qr-wrap">
-            <img className="volunteer-id-back-qr" src={qrUrl} alt="QR code to verify the active volunteer profile" />
-            <strong>SCAN TO VERIFY</strong>
-          </div>
-          <div className="volunteer-id-disclaimer">
-            <strong>IF FOUND, PLEASE RETURN TO</strong>
-            <b>BLUE NODE FOUNDATION</b>
-            <a href={`mailto:${template.contactEmail}`}>{template.contactEmail}</a>
-            <span>bluenodefoundation.org</span>
-          </div>
-          <p className="volunteer-id-notice">This card remains the property of Blue Node Foundation. It is valid only while the volunteer profile is active and is not a government-issued identity document.</p>
-          <footer className="volunteer-id-back-footer">
-            <span>Return this card when the volunteer role ends.</span>
-          </footer>
-        </article>
+        <iframe className="volunteer-id-html-frame" title={`${volunteer.name} volunteer ID back`} sandbox="" srcDoc={backDocument} />
       </section>
     </div>
   );

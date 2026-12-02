@@ -74,7 +74,7 @@ export default async function handler(req, res) {
         const result = await pool.query(
           `SELECT v.id, v.name, v.status, v.photo_url, v.volunteer_code, v.position, v.profile_token, v.card_template,
                   t.name AS template_name, t.primary_color, t.accent_color, t.tagline,
-                  t.founder_name, t.founder_title, t.contact_email
+                  t.founder_name, t.founder_title, t.contact_email, t.front_html, t.back_html
            FROM volunteers v
            LEFT JOIN volunteer_card_templates t ON t.id = v.card_template
            WHERE v.profile_token = $1 AND v.status = 'active' AND v.public_profile_consent = TRUE LIMIT 1`,
@@ -101,7 +101,9 @@ export default async function handler(req, res) {
               tagline: row.tagline,
               founderName: row.founder_name,
               founderTitle: row.founder_title,
-              contactEmail: row.contact_email
+              contactEmail: row.contact_email,
+              frontHtml: row.front_html || "",
+              backHtml: row.back_html || ""
             } : null
           }
         });
