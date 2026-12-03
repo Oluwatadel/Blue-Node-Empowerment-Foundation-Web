@@ -12,7 +12,7 @@ import {
 import { careerOptions, defaultPortfolioCategories, socialIconOptions } from "../content/siteContent.js";
 import { defaultVolunteerCardTemplates } from "../content/volunteerCardTemplates.js";
 import { ManagedImage, VolunteerIdCardSet } from "./shared.jsx";
-import { uploadFounderSignature } from "../lib/contentApi.js";
+import { fetchMemberCards, updateMemberCard, uploadFounderSignature } from "../lib/contentApi.js";
 
 function ModalShell({ title, subtitle, onClose, children, footer }) {
   return (
@@ -248,6 +248,7 @@ export function AdminDashboard({
   onUpdateVolunteer,
   onDeleteVolunteer,
   onSaveVolunteerCardTemplate,
+  onDeleteVolunteerCardTemplate,
   editingEvent,
   setEditingEvent,
   saveError,
@@ -319,11 +320,17 @@ export function AdminDashboard({
   const [volunteerNotice, setVolunteerNotice] = useState("");
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
   const [volunteerLinkCopied, setVolunteerLinkCopied] = useState(false);
-  const [volunteerIdLinkCopied, setVolunteerIdLinkCopied] = useState(false);
-  const [isResendingVolunteerId, setIsResendingVolunteerId] = useState(false);
   const [volunteerSearch, setVolunteerSearch] = useState("");
   const [volunteerStatusFilter, setVolunteerStatusFilter] = useState("all");
   const [volunteerPage, setVolunteerPage] = useState(1);
+  const [idManagementSearch, setIdManagementSearch] = useState("");
+  const [idManagementFilter, setIdManagementFilter] = useState("all");
+  const [idManagementPage, setIdManagementPage] = useState(1);
+  const [idManagementBusyId, setIdManagementBusyId] = useState("");
+  const [idManagementNotices, setIdManagementNotices] = useState({});
+  const [idCardMembers, setIdCardMembers] = useState([]);
+  const [idManagementCodeDrafts, setIdManagementCodeDrafts] = useState({});
+  const [idCardLoadError, setIdCardLoadError] = useState("");
   const [cardTemplateForm, setCardTemplateForm] = useState(defaultVolunteerCardTemplates[0]);
   const [editingCardTemplateId, setEditingCardTemplateId] = useState("");
   const [cardTemplateNotice, setCardTemplateNotice] = useState("");
@@ -345,6 +352,21 @@ export function AdminDashboard({
   const [isSavingPortfolioOrder, setIsSavingPortfolioOrder] = useState(false);
   const [portfolioSaveMessage, setPortfolioSaveMessage] = useState("");
   const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchMemberCards()
+      .then((result) => {
+        if (active) {
+          setIdCardMembers(Array.isArray(result.members) ? result.members : []);
+          setIdCardLoadError("");
+        }
+      })
+      .catch((error) => {
+        if (active) setIdCardLoadError(error instanceof Error ? error.message : "Could not load member cards.");
+      });
+    return () => { active = false; };
+  }, [volunteers, users]);
 
   useEffect(() => {
     if (!userSaveMessage) {
@@ -442,6 +464,25 @@ export function AdminDashboard({
     });
   }, [sortedMessages, sortedVolunteers]);
   const activeVolunteersCount = sortedVolunteers.filter((volunteer) => volunteer.status === "active").length;
+  const idManagedMembers = useMemo(() => {
+    const query = idManagementSearch.trim().toLowerCase();
+    return idCardMembers.filter((member) => {
+      const issued = Boolean(member.idIssuedAt);
+      if (idManagementFilter === "issued" && !issued) return false;
+      if (idManagementFilter === "not-issued" && issued) return false;
+      if (idManagementFilter === "active" && member.status !== "active") return false;
+      if (idManagementFilter === "inactive" && member.status === "active") return false;
+      return !query || [member.name, member.email, member.volunteerCode, member.position]
+        .some((value) => String(value || "").toLowerCase().includes(query));
+    });
+  }, [idCardMembers, idManagementSearch, idManagementFilter]);
+  const idManagementPageSize = 10;
+  const idManagementPageCount = Math.max(1, Math.ceil(idManagedMembers.length / idManagementPageSize));
+  const displayedIdManagementPage = Math.min(idManagementPage, idManagementPageCount);
+  const paginatedIdManagedMembers = idManagedMembers.slice(
+    (displayedIdManagementPage - 1) * idManagementPageSize,
+    displayedIdManagementPage * idManagementPageSize
+  );
   const adminSections = [
     { id: "overview", label: "Overview", icon: "overview" },
     { id: "analytics", label: "Analytics", icon: "analytics" },
@@ -452,6 +493,7 @@ export function AdminDashboard({
     { id: "portfolios", label: "Portfolio management", icon: "portfolios" },
     { id: "messages", label: "Messages", icon: "messages", badge: unreadMessagesCount > 0 ? unreadMessagesCount : null },
     { id: "volunteers", label: "Volunteers", icon: "volunteers", badge: pendingVolunteersCount > 0 ? pendingVolunteersCount : null },
+    { id: "id-management", label: "ID card management", icon: "templates" },
     { id: "id-templates", label: "ID card templates", icon: "templates" },
     { id: "socials", label: "Social media", icon: "socials" }
   ];
@@ -706,7 +748,6 @@ export function AdminDashboard({
       socialLinks: volunteer.socialLinks || {}
     });
     setVolunteerLinkCopied(false);
-    setVolunteerIdLinkCopied(false);
     setVolunteerNotice("");
     setVolunteerModalOpen(true);
   }
@@ -760,6 +801,19 @@ export function AdminDashboard({
     }
   }
 
+  async function deleteCardTemplate(template) {
+    if (!template || template.id === "classic" || template.id === "modern") return;
+    if (!window.confirm(`Delete “${template.name}”? Members using it will switch to the Classic template.`)) return;
+    setCardTemplateNotice("");
+    try {
+      await onDeleteVolunteerCardTemplate(template.id);
+      if (editingCardTemplateId === template.id) editCardTemplate(null);
+      setCardTemplateNotice(`“${template.name}” was deleted. Cards using it now use Classic.`);
+    } catch (error) {
+      setCardTemplateNotice(error instanceof Error ? error.message : "Could not delete this template.");
+    }
+  }
+
   async function saveVolunteerProfile() {
     if (!editingVolunteer) return;
     if (volunteerFormState.status === "active" && (!volunteerFormState.volunteerCode.trim() || !volunteerFormState.position.trim())) {
@@ -790,19 +844,49 @@ export function AdminDashboard({
     }
   }
 
-  async function resendVolunteerIdEmail() {
-    if (!editingVolunteer || isResendingVolunteerId) return;
-    setIsResendingVolunteerId(true);
-    setVolunteerNotice("");
+  async function performMemberCardAction(member, action, extra = {}) {
+    if (!member || idManagementBusyId) return;
+    setIdManagementBusyId(member.id);
+    setIdManagementNotices((current) => ({ ...current, [member.id]: "" }));
     try {
-      const result = await onUpdateVolunteer({ id: editingVolunteer.id, status: editingVolunteer.status, issueIdCard: true });
-      if (result?.volunteer) setEditingVolunteer(result.volunteer);
-      const delivery = result?.idEmailDelivery;
-      setVolunteerNotice(delivery === "sent" ? `ID card issued and download link sent to ${editingVolunteer.email}.` : delivery === "failed" ? "ID issuance is recorded, but the link could not be emailed. Use Resend ID link to try again." : delivery === "not_configured" ? "ID issuance is recorded, but Resend is not configured, so the link was not sent." : "The ID link was not sent. Check Resend configuration and try again.");
+      let result;
+      if (action === "set-status" && member.userType === "volunteer" && extra.status === "inactive") {
+        result = await onUpdateVolunteer({ id: member.volunteerId, status: "inactive" });
+        const refreshed = await fetchMemberCards();
+        setIdCardMembers(Array.isArray(refreshed.members) ? refreshed.members : []);
+      } else {
+        result = await updateMemberCard({
+          memberId: member.id,
+          action,
+          status: extra.status,
+          volunteerCode: idManagementCodeDrafts[member.id] ?? member.volunteerCode,
+          cardTemplate: extra.cardTemplate ?? member.cardTemplate
+        });
+        if (result?.member) {
+          setIdCardMembers((current) => current.map((entry) => entry.id === member.id ? result.member : entry));
+        }
+      }
+      const delivery = result?.emailDelivery;
+      const notice = action === "issue" || action === "reissue"
+        ? delivery === "sent" ? `${action === "reissue" ? "New card link" : "Card link"} emailed to ${member.email}.` : delivery === "not_configured" ? "Card issued, but email is not configured." : delivery === "failed" ? "Card issued, but email delivery failed. Reissue to create and send a fresh link." : "Card action completed."
+        : action === "revoke" ? "Card revoked. The old download link no longer works."
+          : action === "set-template" ? "Card template updated."
+            : `Member marked ${extra.status}.`;
+      setIdManagementNotices((current) => ({ ...current, [member.id]: notice }));
     } catch (error) {
-      setVolunteerNotice(error instanceof Error ? error.message : "The ID link could not be sent.");
+      setIdManagementNotices((current) => ({ ...current, [member.id]: error instanceof Error ? error.message : "Could not update this member card." }));
     } finally {
-      setIsResendingVolunteerId(false);
+      setIdManagementBusyId("");
+    }
+  }
+
+  async function copyManagedMemberIdLink(member) {
+    if (!member?.idDownloadToken || !member.idIssuedAt) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/member-id/${member.idDownloadToken}`);
+      setIdManagementNotices((current) => ({ ...current, [member.id]: "ID link copied." }));
+    } catch {
+      setIdManagementNotices((current) => ({ ...current, [member.id]: "Could not copy the ID link." }));
     }
   }
 
@@ -810,13 +894,6 @@ export function AdminDashboard({
     const link = `${window.location.origin}/member/${editingVolunteer.profileToken}`;
     await navigator.clipboard.writeText(link);
     setVolunteerLinkCopied(true);
-  }
-
-  async function copyVolunteerIdLink() {
-    if (!editingVolunteer?.idDownloadToken || !editingVolunteer.idIssuedAt) return;
-    const link = `${window.location.origin}/member-id/${editingVolunteer.idDownloadToken}`;
-    await navigator.clipboard.writeText(link);
-    setVolunteerIdLinkCopied(true);
   }
 
   function openPortfolioCreate() {
@@ -1357,6 +1434,7 @@ export function AdminDashboard({
                 {activeSection === "gallery" && "Manage gallery content"}
                 {activeSection === "users" && "Manage users and team members"}
                 {activeSection === "volunteers" && "Review volunteer applications"}
+                {activeSection === "id-management" && "Manage member ID cards"}
                 {activeSection === "id-templates" && "Create volunteer ID templates"}
                 {activeSection === "socials" && "Manage social media presence"}
               </h2>
@@ -1379,8 +1457,10 @@ export function AdminDashboard({
                   "Review incoming contact messages, mark them as read, and remove anything that is no longer needed."}
                 {activeSection === "volunteers" &&
                   "Review people who applied to volunteer, then convert approved applicants into team members."}
+                {activeSection === "id-management" &&
+                  "Issue cards, choose a saved design, and manage secure download links for active members."}
                 {activeSection === "id-templates" &&
-                  "Create and manage volunteer ID designs with a safe visual editor. Volunteer details and QR codes fill in automatically."}
+                  "Create and manage reusable ID designs. Member details and profile QR codes fill in automatically."}
                 {activeSection === "socials" &&
                   "Keep the home and socials pages current with the right links, handles, and platform descriptions."}
               </p>
@@ -1897,6 +1977,76 @@ export function AdminDashboard({
               </>
             ) : null}
 
+            {activeSection === "id-management" ? (
+              <>
+                <div className="admin-id-management-summary">
+                  <div><span>Active users</span><strong>{idCardMembers.filter((member) => member.status === "active").length}</strong></div>
+                  <div><span>Cards issued</span><strong>{idCardMembers.filter((member) => member.status === "active" && member.idIssuedAt).length}</strong></div>
+                  <div><span>Cards to issue</span><strong>{idCardMembers.filter((member) => member.status === "active" && !member.idIssuedAt).length}</strong></div>
+                </div>
+                {idCardLoadError ? <p className="admin-error" role="alert">{idCardLoadError}</p> : null}
+                <div className="admin-volunteer-filters admin-id-management-filters">
+                  <label>
+                    Search members
+                    <input type="search" value={idManagementSearch} placeholder="Name, email, ID number, position…" onChange={(event) => { setIdManagementSearch(event.target.value); setIdManagementPage(1); }} />
+                  </label>
+                  <label>
+                    Member/card status
+                    <select value={idManagementFilter} onChange={(event) => { setIdManagementFilter(event.target.value); setIdManagementPage(1); }}>
+                      <option value="all">All members</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="issued">Card issued</option>
+                      <option value="not-issued">Card not issued</option>
+                    </select>
+                  </label>
+                </div>
+                <TableCard
+                  title="Member ID cards"
+                  subtitle={`${idManagedMembers.length} member${idManagedMembers.length === 1 ? "" : "s"} · volunteers and team users`}
+                  columns={["Member", "Unique ID", "Template", "Status", "Actions"]}
+                  tableClassName="admin-message-table admin-id-management-table"
+                >
+                  {renderTableRows(paginatedIdManagedMembers, (member) => (
+                    <tr key={member.id}>
+                      <td data-label="Member">
+                        <div className="admin-id-member-cell">
+                          {member.photoUrl ? <img src={member.photoUrl} alt="" /> : <span aria-hidden="true">BN</span>}
+                          <div><strong>{member.name}</strong><small>{member.email || "Email required for issuance"}</small><small>{member.position || "Position not set"} · {member.userType === "volunteer" ? "Volunteer" : "Team user"}</small></div>
+                        </div>
+                      </td>
+                      <td data-label="Unique ID"><input aria-label={`Unique ID number for ${member.name}`} value={idManagementCodeDrafts[member.id] ?? member.volunteerCode} placeholder="BNF-MEM-001" onChange={(event) => setIdManagementCodeDrafts((current) => ({ ...current, [member.id]: event.target.value }))} /></td>
+                      <td data-label="Template">
+                        <select aria-label={`ID template for ${member.name}`} value={member.cardTemplate || "classic"} disabled={idManagementBusyId === member.id} onChange={(event) => performMemberCardAction(member, "set-template", { cardTemplate: event.target.value })}>
+                          {(volunteerCardTemplates || []).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+                        </select>
+                      </td>
+                      <td data-label="Status">
+                        <span className={`admin-id-status ${member.status === "active" ? member.idIssuedAt ? "issued" : "not-issued" : "inactive"}`}>{member.status === "active" ? member.idIssuedAt ? `Active · issued ${formatEventDate(member.idIssuedAt)}` : "Active · not issued" : "Inactive · revoked"}</span>
+                        {idManagementNotices[member.id] ? <small className="admin-id-row-notice" role="status">{idManagementNotices[member.id]}</small> : null}
+                      </td>
+                      <td data-label="Actions">
+                        <div className="admin-table-actions">
+                          {member.status === "active" ? <button type="button" className="btn secondary" disabled={idManagementBusyId === member.id || !member.email} onClick={() => performMemberCardAction(member, member.idIssuedAt ? "reissue" : "issue")}>{idManagementBusyId === member.id ? "Working…" : member.idIssuedAt ? "Reissue and email" : "Issue and email"}</button> : null}
+                          {member.idIssuedAt && member.idDownloadToken ? <><button type="button" className="btn secondary" onClick={() => copyManagedMemberIdLink(member)}>Copy link</button><a className="btn secondary" href={`/member-id/${member.idDownloadToken}`} target="_blank" rel="noreferrer">View card</a><button type="button" className="btn danger" disabled={idManagementBusyId === member.id} onClick={() => window.confirm("Revoke this card? Its current download link will stop working.") && performMemberCardAction(member, "revoke")}>Revoke card</button></> : null}
+                          {member.status === "active" ? <button type="button" className="btn danger" disabled={idManagementBusyId === member.id} onClick={() => window.confirm("Mark this member inactive? Their card will be revoked immediately.") && performMemberCardAction(member, "set-status", { status: "inactive" })}>Set inactive</button> : member.userType === "team" ? <button type="button" className="btn secondary" disabled={idManagementBusyId === member.id} onClick={() => performMemberCardAction(member, "set-status", { status: "active" })}>Reactivate</button> : <button type="button" className="btn secondary" onClick={() => { const volunteer = sortedVolunteers.find((entry) => entry.id === member.volunteerId); if (volunteer) openVolunteerManage(volunteer); }}>Manage volunteer</button>}
+                          {member.userType === "volunteer" ? <button type="button" className="btn secondary" onClick={() => { const volunteer = sortedVolunteers.find((entry) => entry.id === member.volunteerId); if (volunteer) openVolunteerManage(volunteer); }}>Details</button> : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </TableCard>
+                <div className="admin-volunteer-pagination" aria-label="ID card list pagination">
+                  <span>{idManagedMembers.length ? `Showing ${(displayedIdManagementPage - 1) * idManagementPageSize + 1}–${Math.min(displayedIdManagementPage * idManagementPageSize, idManagedMembers.length)} of ${idManagedMembers.length}` : "No members match these filters"}</span>
+                  <div>
+                    <button type="button" className="btn secondary" disabled={displayedIdManagementPage <= 1} onClick={() => setIdManagementPage((page) => Math.max(1, page - 1))}>Previous</button>
+                    <span>Page {displayedIdManagementPage} of {idManagementPageCount}</span>
+                    <button type="button" className="btn secondary" disabled={displayedIdManagementPage >= idManagementPageCount} onClick={() => setIdManagementPage((page) => Math.min(idManagementPageCount, page + 1))}>Next</button>
+                  </div>
+                </div>
+              </>
+            ) : null}
+
             {activeSection === "id-templates" ? (
               <div className="admin-id-template-layout">
                 <section className="admin-content-card admin-id-template-editor">
@@ -1907,7 +2057,7 @@ export function AdminDashboard({
                     </div>
                     <button type="button" className="btn secondary" onClick={() => editCardTemplate(null)}>New template</button>
                   </div>
-                  <p className="admin-id-template-help">Build a Blue Node ID with the brand colors, upload the founder signature, then edit either side in HTML. Volunteer details and profile QR codes fill in automatically. Scripts and embedded pages are blocked for safety.</p>
+                  <p className="admin-id-template-help">Build a Blue Node ID with the brand colors, upload the founder signature, then edit either side in HTML. Member details and profile QR codes fill in automatically for volunteers and team users. Scripts and embedded pages are blocked for safety.</p>
                   <div className="admin-form-grid admin-id-template-form">
                     <label>
                       Template name
@@ -1951,7 +2101,7 @@ export function AdminDashboard({
                     </label>
                     <details className="admin-span-2 admin-id-html-editor">
                       <summary>Edit front of the ID in HTML</summary>
-                      <p>HTML and CSS are supported. Tokens: <code>{"{{name}}"}</code>, <code>{"{{position}}"}</code>, <code>{"{{volunteerId}}"}</code>, <code>{"{{photoUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{founderSignatureUrl}}"}</code>, <code>{"{{primaryColor}}"}</code>, <code>{"{{accentColor}}"}</code>.</p>
+                      <p>HTML and CSS are supported. Tokens: <code>{"{{name}}"}</code>, <code>{"{{position}}"}</code>, <code>{"{{volunteerId}}"}</code>, <code>{"{{memberType}}"}</code>, <code>{"{{idLabel}}"}</code>, <code>{"{{cardDisclaimer}}"}</code>, <code>{"{{photoUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{founderSignatureUrl}}"}</code>, <code>{"{{primaryColor}}"}</code>, <code>{"{{accentColor}}"}</code>.</p>
                       <textarea aria-label="Front ID HTML template" spellCheck={false} maxLength={16000} rows={14} value={cardTemplateForm.frontHtml || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, frontHtml: event.target.value }))} />
                     </details>
                     <details className="admin-span-2 admin-id-html-editor">
@@ -1966,7 +2116,7 @@ export function AdminDashboard({
                   <div className="admin-id-live-preview">
                     <p className="admin-card-label">Live preview</p>
                     <VolunteerIdCardSet
-                      user={{ name: "Alex Volunteer", position: "Community Volunteer", volunteerCode: "BNF-VOL-001", photoUrl: "/assets/images/Bluenode.jpg", cardTemplate: cardTemplateForm.id || "classic" }}
+                      user={{ name: "Alex Volunteer", position: "Community Volunteer", volunteerCode: "BNF-VOL-001", photoUrl: "/assets/images/Bluenode.jpg", userType: "volunteer", cardTemplate: cardTemplateForm.id || "classic" }}
                       profileUrl={`${window.location.origin}/member/sample-profile`}
                       templates={[{ ...cardTemplateForm, id: cardTemplateForm.id || "classic" }]}
                     />
@@ -1986,6 +2136,7 @@ export function AdminDashboard({
                       <span className="admin-id-template-swatch" style={{ "--id-template-primary": template.primaryColor, "--id-template-accent": template.accentColor }} aria-hidden="true" />
                       <div><strong>{template.name}</strong><small>{template.id === "classic" || template.id === "modern" ? "Built-in template" : "Custom template"}</small></div>
                       <button type="button" className="btn secondary" onClick={() => editCardTemplate(template)}>Edit</button>
+                      {template.id !== "classic" && template.id !== "modern" ? <button type="button" className="btn danger" onClick={() => deleteCardTemplate(template)}>Delete</button> : null}
                     </article>
                   ))}
                   {!volunteerCardTemplates?.length ? <p className="admin-field-hint">Templates will appear here after the database migration is applied.</p> : null}
@@ -2269,26 +2420,7 @@ export function AdminDashboard({
                 <option value="inactive">Inactive</option>
               </select>
             </label>
-            <label>
-              ID card template
-              <select value={volunteerFormState.cardTemplate} onChange={(event) => setVolunteerFormState((current) => ({ ...current, cardTemplate: event.target.value }))}>
-                {(volunteerCardTemplates || defaultVolunteerCardTemplates).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
-              </select>
-            </label>
             <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. Activating this volunteer creates or updates their linked member user profile{editingVolunteer.userId ? ` (${editingVolunteer.userId})` : ""}.</p>
-            {volunteerFormState.status === "active" && editingVolunteer.status === "active" ? (
-              <div className="admin-span-2 admin-volunteer-id-link-panel">
-                <strong>Member ID card management</strong>
-                <span>{editingVolunteer.idIssuedAt ? `Issued ${formatEventDate(editingVolunteer.idIssuedAt)}` : "Not issued yet. Issue the card to activate its secure download link."}</span>
-                {editingVolunteer.idDownloadToken && editingVolunteer.idIssuedAt ? (
-                  <a href={`/member-id/${editingVolunteer.idDownloadToken}`} target="_blank" rel="noreferrer">{`${window.location.origin}/member-id/${editingVolunteer.idDownloadToken}`}</a>
-                ) : null}
-                <div className="admin-table-actions">
-                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken || !editingVolunteer.idIssuedAt} onClick={copyVolunteerIdLink}>{volunteerIdLinkCopied ? "Link copied" : "Copy ID link"}</button>
-                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken || isResendingVolunteerId} onClick={resendVolunteerIdEmail}>{isResendingVolunteerId ? "Sending…" : editingVolunteer.idIssuedAt ? "Resend ID link by email" : "Issue ID card and email link"}</button>
-                </div>
-              </div>
-            ) : null}
             <label className="admin-span-2">
               About the volunteer (optional)
               <textarea rows="3" maxLength="600" value={volunteerFormState.about} onChange={(event) => setVolunteerFormState((current) => ({ ...current, about: event.target.value }))} placeholder="A short introduction or description of their work" />

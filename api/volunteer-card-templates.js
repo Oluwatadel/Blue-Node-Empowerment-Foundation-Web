@@ -67,6 +67,36 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (req.method === "DELETE") {
+      const url = new URL(req.url || "/api/volunteer-card-templates", "http://localhost");
+      const id = String(url.searchParams.get("id") || "").trim();
+      if (!id || id === "classic" || id === "modern") {
+        sendJson(res, 400, { error: "Built-in templates cannot be deleted." });
+        return;
+      }
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const exists = await client.query("SELECT id FROM volunteer_card_templates WHERE id = $1 FOR UPDATE", [id]);
+        if (!exists.rows.length) {
+          await client.query("ROLLBACK");
+          sendJson(res, 404, { error: "Template not found." });
+          return;
+        }
+        await client.query("UPDATE users SET card_template = 'classic' WHERE card_template = $1", [id]);
+        await client.query("UPDATE volunteers SET card_template = 'classic' WHERE card_template = $1", [id]);
+        await client.query("DELETE FROM volunteer_card_templates WHERE id = $1", [id]);
+        await client.query("COMMIT");
+        sendJson(res, 200, { deleted: true, id });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+      return;
+    }
+
     if (req.method !== "POST") {
       sendJson(res, 405, { error: "Method not allowed." });
       return;

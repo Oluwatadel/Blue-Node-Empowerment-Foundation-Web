@@ -80,6 +80,22 @@ export async function saveVolunteerCardTemplate(template) {
   });
 }
 
+export async function deleteVolunteerCardTemplate(templateId) {
+  return requestJson(`/api/volunteer-card-templates?id=${encodeURIComponent(templateId)}`, { method: "DELETE" });
+}
+
+export async function fetchMemberCards() {
+  return requestJson("/api/member-cards");
+}
+
+export async function updateMemberCard(payload) {
+  return requestJson("/api/member-cards", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+}
+
 export async function createVolunteer(volunteer) {
   return requestJson("/api/volunteers", {
     method: "POST",

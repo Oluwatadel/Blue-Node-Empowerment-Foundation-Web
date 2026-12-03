@@ -51,13 +51,13 @@ export default async function handler(req, res) {
 
     if (idDownloadToken) {
       const result = await pool.query(
-        `SELECT u.name, u.image_url, u.volunteer_code, u.position, u.profile_token, u.card_template,
+        `SELECT u.name, u.image_url, u.volunteer_code, u.user_type, COALESCE(NULLIF(u.position, ''), u.career) AS position, u.profile_token, u.card_template,
                 t.name AS template_name, t.primary_color, t.accent_color, t.tagline,
                 t.founder_name, t.founder_title, t.contact_email, t.founder_signature_url,
                 t.front_html, t.back_html
          FROM users u
          LEFT JOIN volunteer_card_templates t ON t.id = u.card_template
-         WHERE u.id_download_token = $1 AND u.user_type = 'volunteer'
+         WHERE u.id_download_token = $1 AND u.user_type IN ('volunteer', 'team')
            AND u.member_status = 'active' AND u.public_profile_consent = TRUE
            AND u.id_issued_at IS NOT NULL
          LIMIT 1`,
@@ -73,6 +73,7 @@ export default async function handler(req, res) {
           name: row.name,
           photoUrl: row.image_url || "",
           volunteerCode: row.volunteer_code || "",
+          userType: row.user_type,
           position: row.position || "",
           profileToken: row.profile_token,
           cardTemplate: row.card_template || "classic",
@@ -84,10 +85,10 @@ export default async function handler(req, res) {
 
     if (profileToken) {
       const result = await pool.query(
-        `SELECT name, image_url, position, volunteer_location, occupation, about, social_links,
+        `SELECT name, image_url, COALESCE(NULLIF(position, ''), career) AS position, volunteer_location, occupation, about, social_links,
                 public_details_consent
          FROM users
-         WHERE profile_token = $1 AND user_type = 'volunteer' AND member_status = 'active'
+         WHERE profile_token = $1 AND user_type IN ('volunteer', 'team') AND member_status = 'active'
            AND public_profile_consent = TRUE
          LIMIT 1`,
         [profileToken]

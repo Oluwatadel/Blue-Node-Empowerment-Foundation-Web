@@ -96,6 +96,11 @@ export function VolunteerIdCardSet({ user, volunteer: legacyVolunteer, profileUr
     name: cardUser.name,
     position: cardUser.position,
     volunteerId: cardUser.volunteerCode,
+    memberType: cardUser.userType === "volunteer" ? "VOLUNTEER" : "TEAM MEMBER",
+    idLabel: cardUser.userType === "volunteer" ? "VOLUNTEER ID" : "MEMBER ID",
+    cardDisclaimer: cardUser.userType === "volunteer"
+      ? "This card remains the property of Blue Node Foundation. It is valid only while this volunteer profile is active and is not a government-issued identity document. Return it when the volunteer role ends."
+      : "This card remains the property of Blue Node Foundation. It is valid only while this member profile is active and is not a government-issued identity document. Return it when the role ends.",
     photoUrl: cardUser.photoUrl || "/assets/images/Bluenode.jpg",
     profileUrl,
     qrCodeUrl: qrUrl,

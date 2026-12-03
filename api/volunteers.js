@@ -315,7 +315,9 @@ export default async function handler(req, res) {
       const volunteerCode = body?.volunteerCode === undefined ? existingVolunteer.volunteer_code : String(body.volunteerCode).trim();
       const position = body?.position === undefined ? existingVolunteer.position : String(body.position).trim();
       const profileToken = existingVolunteer.member_profile_token || existingVolunteer.profile_token || randomUUID();
-      const idDownloadToken = existingVolunteer.member_id_download_token || existingVolunteer.id_download_token || randomUUID();
+      const idDownloadToken = nextStatus === "active"
+        ? existingVolunteer.member_id_download_token || existingVolunteer.id_download_token || randomUUID()
+        : "";
 
       if (nextStatus === "active") {
         if (!existingVolunteer?.public_profile_consent) {
@@ -397,7 +399,7 @@ export default async function handler(req, res) {
             );
           }
         } else if (memberUserId) {
-          await client.query("UPDATE users SET member_status = 'inactive' WHERE id = $1 AND user_type = 'volunteer'", [memberUserId]);
+          await client.query("UPDATE users SET member_status = 'inactive', id_download_token = '', id_issued_at = NULL WHERE id = $1 AND user_type = 'volunteer'", [memberUserId]);
         }
         await client.query("COMMIT");
       } catch (error) {

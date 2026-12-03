@@ -147,7 +147,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS volunteers_code_unique ON volunteers (voluntee
 CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_id_unique ON users (volunteer_id);
 CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_profile_token_unique ON users (profile_token) WHERE profile_token <> '';
 CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_download_token_unique ON users (id_download_token) WHERE id_download_token <> '';
-CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_code_unique ON users (volunteer_code) WHERE user_type = 'volunteer' AND volunteer_code <> '';
+DROP INDEX IF EXISTS users_volunteer_code_unique;
+CREATE UNIQUE INDEX users_volunteer_code_unique ON users (volunteer_code) WHERE volunteer_code <> '';
 
 INSERT INTO users
   (id, name, portfolio, portfolio_id, image_url, phone_number, email, career, display_order,

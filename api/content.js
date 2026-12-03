@@ -62,7 +62,7 @@ async function loadContent(pool) {
     pool.query("SELECT id, title, location, date_time, description, flyer_image FROM events ORDER BY date_time ASC"),
     pool.query("SELECT slug, id, title, body, image_id, gallery_image_ids FROM programs ORDER BY title ASC"),
     pool.query("SELECT id, name, href, icon, handle, description FROM social_links ORDER BY name ASC"),
-    pool.query("SELECT id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order FROM users WHERE user_type = 'team' ORDER BY name ASC"),
+    pool.query("SELECT id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order, member_status, volunteer_code, id_download_token, id_issued_at, card_template FROM users WHERE user_type = 'team' ORDER BY name ASC"),
     pool.query("SELECT id, label, display_order FROM portfolio_categories ORDER BY display_order ASC, label ASC")
   ]);
 
@@ -106,7 +106,12 @@ async function loadContent(pool) {
         phoneNumber: row.phone_number || "",
         email: row.email || "",
         career: row.career || "",
-        displayOrder: row.display_order
+        displayOrder: row.display_order,
+        memberStatus: row.member_status || "active",
+        volunteerCode: row.volunteer_code || "",
+        idDownloadToken: row.id_download_token || "",
+        idIssuedAt: row.id_issued_at || "",
+        cardTemplate: row.card_template || "classic"
       }
     }))
   };
@@ -128,7 +133,8 @@ async function replaceContent(pool, content) {
         ? "TRUNCATE TABLE events, programs, social_links"
         : "TRUNCATE TABLE events, programs, social_links, portfolio_categories"
     );
-    await client.query("DELETE FROM users WHERE user_type = 'team'");
+    const retainedUserIds = users.map((entry) => String(entry?.id || "")).filter(Boolean);
+    await client.query("DELETE FROM users WHERE user_type = 'team' AND NOT (id = ANY($1::text[]))", [retainedUserIds]);
 
     for (const event of events) {
       await client.query(
@@ -180,11 +186,22 @@ async function replaceContent(pool, content) {
     }
 
     for (const userEntry of users) {
+      if (!userEntry?.id) throw new Error("Every team user must have an ID.");
       const user = userEntry.user ?? userEntry;
-      await client.query(
+      const savedUser = await client.query(
         `
           INSERT INTO users (id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order, user_type)
           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'team')
+          ON CONFLICT (id) DO UPDATE SET
+            name = EXCLUDED.name,
+            portfolio_id = EXCLUDED.portfolio_id,
+            portfolio = EXCLUDED.portfolio,
+            image_url = EXCLUDED.image_url,
+            phone_number = EXCLUDED.phone_number,
+            email = EXCLUDED.email,
+            career = EXCLUDED.career,
+            display_order = EXCLUDED.display_order
+          WHERE users.user_type = 'team'
         `,
         [
           userEntry.id,
@@ -198,6 +215,7 @@ async function replaceContent(pool, content) {
           Number.isFinite(Number.parseInt(String(user.displayOrder), 10)) ? Number.parseInt(String(user.displayOrder), 10) : 1
         ]
       );
+      if (savedUser.rowCount !== 1) throw new Error("A team user ID conflicts with another member record.");
     }
 
     await client.query("COMMIT");

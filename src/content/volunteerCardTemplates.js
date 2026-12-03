@@ -17,10 +17,10 @@ const blueNodeFrontHtml = `<style>
   .qr{width:39px;height:39px;padding:3px;border:1px solid var(--accent,#ef7628);border-radius:5px;background:#fff;object-fit:contain}
 </style>
 <main class="card" style="--primary:{{primaryColor}};--accent:{{accentColor}}">
-  <header class="brand"><img src="/assets/images/logo.PNG" alt=""><span class="brand-copy">BLUE NODE FOUNDATION<small>VOLUNTEER IDENTITY</small></span><span class="active">ACTIVE</span></header>
+  <header class="brand"><img src="/assets/images/logo.PNG" alt=""><span class="brand-copy">BLUE NODE FOUNDATION<small>{{memberType}} IDENTITY</small></span><span class="active">ACTIVE</span></header>
   <div class="photo-wrap"><img src="{{photoUrl}}" alt="{{name}}"></div>
   <section class="identity"><h1>{{name}}</h1><i></i><p>{{position}}</p></section>
-  <footer class="id-row"><span class="id-copy"><small>VOLUNTEER ID</small><strong>{{volunteerId}}</strong></span><img class="qr" src="{{qrCodeUrl}}" alt="QR code to volunteer profile"></footer>
+  <footer class="id-row"><span class="id-copy"><small>{{idLabel}}</small><strong>{{volunteerId}}</strong></span><img class="qr" src="{{qrCodeUrl}}" alt="QR code to member profile"></footer>
 </main>`;
 
 const blueNodeBackHtml = `<style>
@@ -38,9 +38,9 @@ const blueNodeBackHtml = `<style>
 <main class="card" style="--primary:{{primaryColor}};--accent:{{accentColor}}">
   <header class="top"><img src="/assets/images/logo.PNG" alt=""><span class="brand">BLUE NODE FOUNDATION<small>EMPOWERING PEOPLE, CREATING IMPACT</small></span></header>
   <p class="tagline">{{tagline}}</p>
-  <div class="qr-wrap"><img class="qr" src="{{qrCodeUrl}}" alt="QR code to verify this volunteer profile"><span class="qr-label">SCAN TO VERIFY PROFILE</span></div>
+  <div class="qr-wrap"><img class="qr" src="{{qrCodeUrl}}" alt="QR code to verify this member profile"><span class="qr-label">SCAN TO VERIFY PROFILE</span></div>
   <section class="return"><small>IF FOUND, PLEASE RETURN TO</small><strong>BLUE NODE FOUNDATION</strong><a href="mailto:{{contactEmail}}">{{contactEmail}}</a><span>bluenodefoundation.org</span><span class="signature-wrap"><img class="signature-image" src="{{founderSignatureUrl}}" alt="Founder signature"><span class="signature">{{founderName}} · {{founderTitle}}</span></span></section>
-  <p class="notice">This card remains the property of Blue Node Foundation. It is valid only while this volunteer profile is active and is not a government-issued identity document. Return it when the volunteer role ends.</p>
+  <p class="notice">{{cardDisclaimer}}</p>
   <i class="stripe"></i>
 </main>`;
 

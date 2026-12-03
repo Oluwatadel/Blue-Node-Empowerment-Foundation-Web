@@ -19,6 +19,7 @@ import {
   fetchSiteContent,
   fetchVolunteers,
   fetchVolunteerCardTemplates,
+  deleteVolunteerCardTemplate,
   saveSiteContent,
   saveVolunteerCardTemplate,
   updateMessage,
@@ -648,6 +649,14 @@ export default function App() {
     return result;
   }
 
+  async function handleDeleteVolunteerCardTemplate(templateId) {
+    const result = await deleteVolunteerCardTemplate(templateId);
+    if (result.deleted) {
+      setVolunteerCardTemplates((current) => current.filter((template) => template.id !== templateId));
+    }
+    return result;
+  }
+
   async function handleDeleteVolunteer(volunteerId) {
     await deleteVolunteer(volunteerId);
     setVolunteers((current) => current.filter((item) => item.id !== volunteerId));
@@ -701,6 +710,7 @@ export default function App() {
           volunteers={volunteers}
           volunteerCardTemplates={volunteerCardTemplates}
           onSaveVolunteerCardTemplate={handleSaveVolunteerCardTemplate}
+          onDeleteVolunteerCardTemplate={handleDeleteVolunteerCardTemplate}
           onConvertVolunteer={handleConvertVolunteer}
           onUpdateVolunteer={handleUpdateVolunteer}
           onDeleteVolunteer={handleDeleteVolunteer}
