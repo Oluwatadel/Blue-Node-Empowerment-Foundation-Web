@@ -62,7 +62,7 @@ async function loadContent(pool) {
     pool.query("SELECT id, title, location, date_time, description, flyer_image FROM events ORDER BY date_time ASC"),
     pool.query("SELECT slug, id, title, body, image_id, gallery_image_ids FROM programs ORDER BY title ASC"),
     pool.query("SELECT id, name, href, icon, handle, description FROM social_links ORDER BY name ASC"),
-    pool.query("SELECT id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order FROM users ORDER BY name ASC"),
+    pool.query("SELECT id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order FROM users WHERE user_type = 'team' ORDER BY name ASC"),
     pool.query("SELECT id, label, display_order FROM portfolio_categories ORDER BY display_order ASC, label ASC")
   ]);
 
@@ -125,9 +125,10 @@ async function replaceContent(pool, content) {
     await client.query("BEGIN");
     await client.query(
       keepExistingPortfolios
-        ? "TRUNCATE TABLE events, programs, social_links, users"
-        : "TRUNCATE TABLE events, programs, social_links, users, portfolio_categories"
+        ? "TRUNCATE TABLE events, programs, social_links"
+        : "TRUNCATE TABLE events, programs, social_links, portfolio_categories"
     );
+    await client.query("DELETE FROM users WHERE user_type = 'team'");
 
     for (const event of events) {
       await client.query(
@@ -182,8 +183,8 @@ async function replaceContent(pool, content) {
       const user = userEntry.user ?? userEntry;
       await client.query(
         `
-          INSERT INTO users (id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          INSERT INTO users (id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order, user_type)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'team')
         `,
         [
           userEntry.id,

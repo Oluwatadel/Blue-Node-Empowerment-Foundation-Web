@@ -119,11 +119,13 @@ export async function updateVolunteer(volunteer) {
 }
 
 export async function fetchVolunteerProfile(profileToken) {
-  return requestJson(`/api/volunteers?profile=${encodeURIComponent(profileToken)}`);
+  const { user } = await requestJson(`/api/members?profile=${encodeURIComponent(profileToken)}`);
+  return { volunteer: user };
 }
 
 export async function fetchVolunteerIdDownload(downloadToken) {
-  return requestJson(`/api/volunteers?id=${encodeURIComponent(downloadToken)}`);
+  const { user } = await requestJson(`/api/members?id=${encodeURIComponent(downloadToken)}`);
+  return { volunteer: user };
 }
 
 async function uploadCloudinaryImage(file, purpose, label) {

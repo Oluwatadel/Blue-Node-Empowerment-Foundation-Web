@@ -891,15 +891,15 @@ export function VolunteerIdDownloadPage({ downloadToken }) {
   }, [downloadToken]);
 
   if (state.status === "loading") return <main className="page-main"><section className="page-heading"><p>Loading your ID…</p></section></main>;
-  if (state.status !== "ready" || !state.volunteer) return <PageShell kicker="Volunteer ID" title="This ID link is not active." body="Ask the Blue Node team to resend your approval email if your volunteer profile is active." />;
+  if (state.status !== "ready" || !state.volunteer) return <PageShell kicker="Member ID card" title="This ID card has not been issued or is no longer active." body="Ask the Blue Node team to issue or resend your member ID card link." />;
 
   const volunteer = state.volunteer;
-  const profileUrl = `${window.location.origin}/volunteer/${volunteer.profileToken}`;
+  const profileUrl = `${window.location.origin}/member/${volunteer.profileToken}`;
   return (
     <main className="page-main volunteer-id-download-page">
       <section className="section-shell page-section">
-        <div className="volunteer-id-download-heading"><p className="section-kicker">Blue Node Foundation</p><h1>Your volunteer ID</h1><p>The PDF contains the front and back on separate, card-sized pages. Choose 100% or Actual size if you print it.</p></div>
-        <VolunteerIdCardSet volunteer={volunteer} profileUrl={profileUrl} templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined} />
+        <div className="volunteer-id-download-heading"><p className="section-kicker">Blue Node Foundation</p><h1>Your member ID card</h1><p>The PDF contains the front and back on separate, card-sized pages. Choose 100% or Actual size if you print it.</p></div>
+        <VolunteerIdCardSet user={volunteer} profileUrl={profileUrl} templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined} />
         <button id="download-volunteer-id" type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download ID as PDF</button>
         <p className="volunteer-profile-caption">Choose <strong>Save as PDF</strong> in the print dialog. The PDF pages use standard ID-card dimensions.</p>
       </section>

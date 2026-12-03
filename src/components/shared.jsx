@@ -80,8 +80,9 @@ function makeVolunteerCardDocument(markup, values) {
   return documentHtml;
 }
 
-export function VolunteerIdCardSet({ volunteer, profileUrl, templates = [] }) {
-  const templateId = volunteer.cardTemplate || "classic";
+export function VolunteerIdCardSet({ user, volunteer: legacyVolunteer, profileUrl, templates = [] }) {
+  const cardUser = user || legacyVolunteer || {};
+  const templateId = cardUser.cardTemplate || "classic";
   const defaultTemplate = defaultVolunteerCardTemplate(templateId);
   const savedTemplate = templates.find((item) => item.id === templateId) || {};
   const template = {
@@ -92,10 +93,10 @@ export function VolunteerIdCardSet({ volunteer, profileUrl, templates = [] }) {
   };
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(profileUrl)}`;
   const values = {
-    name: volunteer.name,
-    position: volunteer.position,
-    volunteerId: volunteer.volunteerCode,
-    photoUrl: volunteer.photoUrl || "/assets/images/Bluenode.jpg",
+    name: cardUser.name,
+    position: cardUser.position,
+    volunteerId: cardUser.volunteerCode,
+    photoUrl: cardUser.photoUrl || "/assets/images/Bluenode.jpg",
     profileUrl,
     qrCodeUrl: qrUrl,
     primaryColor: template.primaryColor,
@@ -120,11 +121,11 @@ export function VolunteerIdCardSet({ volunteer, profileUrl, templates = [] }) {
     <div className="volunteer-id-card-set">
       <section className="volunteer-id-preview-side">
         <p className="volunteer-id-side-label">Front of ID</p>
-        <iframe className="volunteer-id-html-frame" title={`${volunteer.name} volunteer ID front`} sandbox="" srcDoc={frontDocument} />
+        <iframe className="volunteer-id-html-frame" title={`${cardUser.name} member ID front`} sandbox="" srcDoc={frontDocument} />
       </section>
       <section className="volunteer-id-preview-side">
         <p className="volunteer-id-side-label">Back of ID</p>
-        <iframe className="volunteer-id-html-frame" title={`${volunteer.name} volunteer ID back`} sandbox="" srcDoc={backDocument} />
+        <iframe className="volunteer-id-html-frame" title={`${cardUser.name} member ID back`} sandbox="" srcDoc={backDocument} />
       </section>
     </div>
   );

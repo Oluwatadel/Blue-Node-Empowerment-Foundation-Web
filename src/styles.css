@@ -2715,7 +2715,27 @@ main,
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgba(199, 227, 255, .4) transparent;
+    scrollbar-color: rgba(220, 238, 255, .2) transparent;
+  }
+
+  .admin-nav::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .admin-nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .admin-nav::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: rgba(220, 238, 255, .22);
+    background-clip: padding-box;
+  }
+
+  .admin-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(220, 238, 255, .4);
+    background-clip: padding-box;
   }
 }
 

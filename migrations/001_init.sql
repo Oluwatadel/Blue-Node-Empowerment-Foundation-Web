@@ -101,6 +101,26 @@ ALTER TABLE volunteer_card_templates ADD COLUMN IF NOT EXISTS front_html TEXT NO
 ALTER TABLE volunteer_card_templates ADD COLUMN IF NOT EXISTS back_html TEXT NOT NULL DEFAULT '';
 ALTER TABLE volunteer_card_templates ADD COLUMN IF NOT EXISTS founder_signature_url TEXT NOT NULL DEFAULT '';
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS user_type TEXT NOT NULL DEFAULT 'team';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS volunteer_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS member_status TEXT NOT NULL DEFAULT 'active';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS volunteer_location TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS volunteer_code TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS position TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_token TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS id_download_token TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS id_issued_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS card_template TEXT NOT NULL DEFAULT 'classic';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS public_profile_consent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS public_details_consent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS about TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS occupation TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_day SMALLINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_month SMALLINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_year SMALLINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS social_links JSONB NOT NULL DEFAULT '{}'::jsonb;
+
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS volunteer_code TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS position TEXT NOT NULL DEFAULT '';
@@ -116,6 +136,7 @@ ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS birth_month SMALLINT;
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS birth_year SMALLINT;
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS social_links JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS user_id TEXT;
 ALTER TABLE IF EXISTS volunteers ALTER COLUMN status SET DEFAULT 'pending';
 
 UPDATE volunteers SET profile_token = gen_random_uuid()::text WHERE profile_token = '';
@@ -123,3 +144,45 @@ UPDATE volunteers SET id_download_token = gen_random_uuid()::text WHERE id_downl
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_profile_token_unique ON volunteers (profile_token);
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_id_download_token_unique ON volunteers (id_download_token) WHERE id_download_token <> '';
 CREATE UNIQUE INDEX IF NOT EXISTS volunteers_code_unique ON volunteers (volunteer_code) WHERE volunteer_code <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_id_unique ON users (volunteer_id);
+CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_profile_token_unique ON users (profile_token) WHERE profile_token <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_download_token_unique ON users (id_download_token) WHERE id_download_token <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS users_volunteer_code_unique ON users (volunteer_code) WHERE user_type = 'volunteer' AND volunteer_code <> '';
+
+INSERT INTO users
+  (id, name, portfolio, portfolio_id, image_url, phone_number, email, career, display_order,
+   user_type, volunteer_id, member_status, volunteer_location, volunteer_code, position, profile_token,
+   id_download_token, id_issued_at, card_template, public_profile_consent, public_details_consent,
+   about, occupation, birth_day, birth_month, birth_year, address, social_links)
+SELECT COALESCE(NULLIF(v.user_id, ''), 'volunteer-user-' || v.id), v.name, 'Volunteers', '', v.photo_url,
+       v.phone_number, v.email, v.occupation, 1, 'volunteer', v.id, 'active', v.location,
+       v.volunteer_code, v.position, v.profile_token, v.id_download_token, NOW(), v.card_template,
+       v.public_profile_consent, v.public_details_consent, v.about, v.occupation, v.birth_day,
+       v.birth_month, v.birth_year, v.address, v.social_links
+FROM volunteers v
+WHERE v.status = 'active'
+ON CONFLICT (volunteer_id) DO UPDATE SET
+  name = EXCLUDED.name,
+  image_url = EXCLUDED.image_url,
+  phone_number = EXCLUDED.phone_number,
+  email = EXCLUDED.email,
+  career = EXCLUDED.career,
+  member_status = 'active',
+  volunteer_location = EXCLUDED.volunteer_location,
+  volunteer_code = EXCLUDED.volunteer_code,
+  position = EXCLUDED.position,
+  profile_token = EXCLUDED.profile_token,
+  id_download_token = EXCLUDED.id_download_token,
+  id_issued_at = COALESCE(users.id_issued_at, EXCLUDED.id_issued_at),
+  card_template = EXCLUDED.card_template,
+  public_profile_consent = EXCLUDED.public_profile_consent,
+  public_details_consent = EXCLUDED.public_details_consent,
+  about = EXCLUDED.about,
+  occupation = EXCLUDED.occupation,
+  birth_day = EXCLUDED.birth_day,
+  birth_month = EXCLUDED.birth_month,
+  birth_year = EXCLUDED.birth_year,
+  address = EXCLUDED.address,
+  social_links = EXCLUDED.social_links;
+
+UPDATE volunteers v SET user_id = u.id FROM users u WHERE u.volunteer_id = v.id AND v.user_id IS DISTINCT FROM u.id;

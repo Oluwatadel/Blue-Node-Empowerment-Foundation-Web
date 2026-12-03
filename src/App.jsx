@@ -125,10 +125,10 @@ export default function App() {
   const selectedProgram = useMemo(() => getSelectedProgram(window.location.pathname, programs), [programs, route]);
   const selectedEvent = useMemo(() => getSelectedEvent(window.location.pathname, events), [events, route]);
   const selectedVolunteerToken = route === "volunteer-profile"
-    ? decodeURIComponent(window.location.pathname.replace(/^\/volunteer\//, ""))
+    ? decodeURIComponent(window.location.pathname.replace(/^\/(?:member|volunteer)\//, ""))
     : "";
   const selectedVolunteerIdToken = route === "volunteer-id-download"
-    ? decodeURIComponent(window.location.pathname.replace(/^\/volunteer-id\//, ""))
+    ? decodeURIComponent(window.location.pathname.replace(/^\/(?:member-id|volunteer-id)\//, ""))
     : "";
   const activeNavRoute = getActiveNavRoute(route);
   const isAdminRoute = route === "admin";

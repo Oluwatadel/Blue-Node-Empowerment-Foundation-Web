@@ -766,19 +766,27 @@ export function AdminDashboard({
       window.alert("Add a volunteer ID and position before activating this profile.");
       return;
     }
-    const result = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState });
-    if (result !== false && result?.volunteer) {
-      setEditingVolunteer(result.volunteer);
-      setVolunteerNotice(result.emailDelivery === "sent" ? "Volunteer saved and approval email sent." : result.emailDelivery === "failed" ? "Volunteer saved, but the approval email could not be sent. Check Resend settings." : result.emailDelivery === "not_configured" ? "Volunteer saved. Resend is not configured, so no email was sent." : "Volunteer saved.");
-      setVolunteerModalOpen(false);
+    try {
+      const result = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState });
+      if (result !== false && result?.volunteer) {
+        setEditingVolunteer(result.volunteer);
+        setVolunteerNotice(result.emailDelivery === "sent" ? "Volunteer approved, member profile created, and approval email sent." : result.emailDelivery === "failed" ? "Member profile created, but the approval email could not be sent. Check Resend settings." : result.emailDelivery === "not_configured" ? "Member profile created. Resend is not configured, so no email was sent." : "Volunteer saved.");
+        setVolunteerModalOpen(false);
+      }
+    } catch (error) {
+      setVolunteerNotice(error instanceof Error ? error.message : "Could not save this volunteer. Check their ID number and try again.");
     }
   }
 
   async function resendVolunteerApprovalEmail() {
-    const result = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState, resendApprovalEmail: true });
-    if (result?.volunteer) {
-      setEditingVolunteer(result.volunteer);
-      setVolunteerNotice(result.emailDelivery === "sent" ? "Approval email sent." : result.emailDelivery === "failed" ? "Email could not be sent. Check Resend settings." : "Resend is not configured yet.");
+    try {
+      const result = await onUpdateVolunteer({ id: editingVolunteer.id, ...volunteerFormState, resendApprovalEmail: true });
+      if (result?.volunteer) {
+        setEditingVolunteer(result.volunteer);
+        setVolunteerNotice(result.emailDelivery === "sent" ? "Approval email sent." : result.emailDelivery === "failed" ? "Email could not be sent. Check Resend settings." : "Resend is not configured yet.");
+      }
+    } catch (error) {
+      setVolunteerNotice(error instanceof Error ? error.message : "Could not resend the approval email.");
     }
   }
 
@@ -787,10 +795,10 @@ export function AdminDashboard({
     setIsResendingVolunteerId(true);
     setVolunteerNotice("");
     try {
-      const result = await onUpdateVolunteer({ id: editingVolunteer.id, status: editingVolunteer.status, resendIdEmail: true });
+      const result = await onUpdateVolunteer({ id: editingVolunteer.id, status: editingVolunteer.status, issueIdCard: true });
       if (result?.volunteer) setEditingVolunteer(result.volunteer);
       const delivery = result?.idEmailDelivery;
-      setVolunteerNotice(delivery === "sent" ? `ID download link sent to ${editingVolunteer.email}.` : delivery === "failed" ? "The ID link could not be emailed. Check Resend settings." : delivery === "not_configured" ? "Resend is not configured, so the ID link was not sent." : "The ID link was not sent. Check Resend configuration and try again.");
+      setVolunteerNotice(delivery === "sent" ? `ID card issued and download link sent to ${editingVolunteer.email}.` : delivery === "failed" ? "ID issuance is recorded, but the link could not be emailed. Use Resend ID link to try again." : delivery === "not_configured" ? "ID issuance is recorded, but Resend is not configured, so the link was not sent." : "The ID link was not sent. Check Resend configuration and try again.");
     } catch (error) {
       setVolunteerNotice(error instanceof Error ? error.message : "The ID link could not be sent.");
     } finally {
@@ -799,14 +807,14 @@ export function AdminDashboard({
   }
 
   async function copyVolunteerProfileLink() {
-    const link = `${window.location.origin}/volunteer/${editingVolunteer.profileToken}`;
+    const link = `${window.location.origin}/member/${editingVolunteer.profileToken}`;
     await navigator.clipboard.writeText(link);
     setVolunteerLinkCopied(true);
   }
 
   async function copyVolunteerIdLink() {
-    if (!editingVolunteer?.idDownloadToken) return;
-    const link = `${window.location.origin}/volunteer-id/${editingVolunteer.idDownloadToken}`;
+    if (!editingVolunteer?.idDownloadToken || !editingVolunteer.idIssuedAt) return;
+    const link = `${window.location.origin}/member-id/${editingVolunteer.idDownloadToken}`;
     await navigator.clipboard.writeText(link);
     setVolunteerIdLinkCopied(true);
   }
@@ -1958,8 +1966,8 @@ export function AdminDashboard({
                   <div className="admin-id-live-preview">
                     <p className="admin-card-label">Live preview</p>
                     <VolunteerIdCardSet
-                      volunteer={{ name: "Alex Volunteer", position: "Community Volunteer", volunteerCode: "BNF-VOL-001", photoUrl: "/assets/images/Bluenode.jpg", cardTemplate: cardTemplateForm.id || "classic" }}
-                      profileUrl={`${window.location.origin}/volunteer/sample-profile`}
+                      user={{ name: "Alex Volunteer", position: "Community Volunteer", volunteerCode: "BNF-VOL-001", photoUrl: "/assets/images/Bluenode.jpg", cardTemplate: cardTemplateForm.id || "classic" }}
+                      profileUrl={`${window.location.origin}/member/sample-profile`}
                       templates={[{ ...cardTemplateForm, id: cardTemplateForm.id || "classic" }]}
                     />
                   </div>
@@ -2247,6 +2255,7 @@ export function AdminDashboard({
             <label>
               Volunteer ID
               <input value={volunteerFormState.volunteerCode} onChange={(event) => setVolunteerFormState((current) => ({ ...current, volunteerCode: event.target.value }))} placeholder="BNF-VOL-001" />
+              <span className="admin-field-hint">This number is printed on the card and must be unique.</span>
             </label>
             <label>
               Position
@@ -2266,16 +2275,17 @@ export function AdminDashboard({
                 {(volunteerCardTemplates || defaultVolunteerCardTemplates).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
               </select>
             </label>
-            <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. An active status is required for the public link to work.</p>
+            <p className="admin-span-2 admin-field-hint">Public profile consent: {editingVolunteer.publicProfileConsent ? "Recorded" : "Not recorded"}. Activating this volunteer creates or updates their linked member user profile{editingVolunteer.userId ? ` (${editingVolunteer.userId})` : ""}.</p>
             {volunteerFormState.status === "active" && editingVolunteer.status === "active" ? (
               <div className="admin-span-2 admin-volunteer-id-link-panel">
-                <strong>Volunteer ID download link</strong>
-                {editingVolunteer.idDownloadToken ? (
-                  <a href={`/volunteer-id/${editingVolunteer.idDownloadToken}`} target="_blank" rel="noreferrer">{`${window.location.origin}/volunteer-id/${editingVolunteer.idDownloadToken}`}</a>
-                ) : <span>The link will be created when the volunteer is saved.</span>}
+                <strong>Member ID card management</strong>
+                <span>{editingVolunteer.idIssuedAt ? `Issued ${formatEventDate(editingVolunteer.idIssuedAt)}` : "Not issued yet. Issue the card to activate its secure download link."}</span>
+                {editingVolunteer.idDownloadToken && editingVolunteer.idIssuedAt ? (
+                  <a href={`/member-id/${editingVolunteer.idDownloadToken}`} target="_blank" rel="noreferrer">{`${window.location.origin}/member-id/${editingVolunteer.idDownloadToken}`}</a>
+                ) : null}
                 <div className="admin-table-actions">
-                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken} onClick={copyVolunteerIdLink}>{volunteerIdLinkCopied ? "Link copied" : "Copy ID link"}</button>
-                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken || isResendingVolunteerId} onClick={resendVolunteerIdEmail}>{isResendingVolunteerId ? "Sending…" : "Resend ID link by email"}</button>
+                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken || !editingVolunteer.idIssuedAt} onClick={copyVolunteerIdLink}>{volunteerIdLinkCopied ? "Link copied" : "Copy ID link"}</button>
+                  <button type="button" className="btn secondary" disabled={!editingVolunteer.idDownloadToken || isResendingVolunteerId} onClick={resendVolunteerIdEmail}>{isResendingVolunteerId ? "Sending…" : editingVolunteer.idIssuedAt ? "Resend ID link by email" : "Issue ID card and email link"}</button>
                 </div>
               </div>
             ) : null}
@@ -2327,22 +2337,22 @@ export function AdminDashboard({
             </label>
             {volunteerNotice ? <p className="admin-span-2 admin-field-hint" role="status">{volunteerNotice}</p> : null}
             {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
-              <div className="admin-span-2">
+                      <div className="admin-span-2">
                 <VolunteerIdCardSet
-                  volunteer={{
+                  user={{
                     ...editingVolunteer,
                     position: volunteerFormState.position,
                     volunteerCode: volunteerFormState.volunteerCode,
                     cardTemplate: volunteerFormState.cardTemplate
                   }}
-                  profileUrl={`${window.location.origin}/volunteer/${editingVolunteer.profileToken}`}
+                  profileUrl={`${window.location.origin}/member/${editingVolunteer.profileToken}`}
                   templates={volunteerCardTemplates}
                 />
               </div>
             ) : null}
             {volunteerFormState.status === "active" && editingVolunteer.profileToken ? (
               <div className="admin-span-2 volunteer-profile-link-row">
-                <a href={`/volunteer/${editingVolunteer.profileToken}`} target="_blank" rel="noreferrer">Open public profile</a>
+                <a href={`/member/${editingVolunteer.profileToken}`} target="_blank" rel="noreferrer">Open member profile</a>
                 <button type="button" className="btn secondary" onClick={copyVolunteerProfileLink}>{volunteerLinkCopied ? "Link copied" : "Copy profile link"}</button>
                 <button type="button" className="btn secondary" onClick={resendVolunteerApprovalEmail}>Resend approval email</button>
               </div>
