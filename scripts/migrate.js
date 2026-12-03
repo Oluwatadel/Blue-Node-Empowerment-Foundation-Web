@@ -117,11 +117,11 @@ async function main() {
         await client.query(
           `
             INSERT INTO volunteer_card_templates
-              (id, name, primary_color, accent_color, tagline, founder_name, founder_title, contact_email, front_html, back_html)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+              (id, name, primary_color, accent_color, tagline, founder_name, founder_title, contact_email, founder_signature_url, front_html, back_html)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             ON CONFLICT (id) DO NOTHING
           `,
-          [template.id, template.name, template.primaryColor, template.accentColor, template.tagline, template.founderName, template.founderTitle, template.contactEmail, template.frontHtml, template.backHtml]
+          [template.id, template.name, template.primaryColor, template.accentColor, template.tagline, template.founderName, template.founderTitle, template.contactEmail, template.founderSignatureUrl || "", template.frontHtml, template.backHtml]
         );
       }
 

@@ -12,6 +12,7 @@ import {
 import { careerOptions, defaultPortfolioCategories, socialIconOptions } from "../content/siteContent.js";
 import { defaultVolunteerCardTemplates } from "../content/volunteerCardTemplates.js";
 import { ManagedImage, VolunteerIdCardSet } from "./shared.jsx";
+import { uploadFounderSignature } from "../lib/contentApi.js";
 
 function ModalShell({ title, subtitle, onClose, children, footer }) {
   return (
@@ -327,6 +328,7 @@ export function AdminDashboard({
   const [editingCardTemplateId, setEditingCardTemplateId] = useState("");
   const [cardTemplateNotice, setCardTemplateNotice] = useState("");
   const [isSavingCardTemplate, setIsSavingCardTemplate] = useState(false);
+  const [isUploadingFounderSignature, setIsUploadingFounderSignature] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState(null);
   const [editingSocialLink, setEditingSocialLink] = useState(null);
   const [galleryEditorProgram, setGalleryEditorProgram] = useState(null);
@@ -719,6 +721,23 @@ export function AdminDashboard({
       backHtml: template?.backHtml || fallback.backHtml
     });
     setCardTemplateNotice("");
+  }
+
+  async function handleFounderSignatureUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setIsUploadingFounderSignature(true);
+    setCardTemplateNotice("");
+    try {
+      const founderSignatureUrl = await uploadFounderSignature(file);
+      setCardTemplateForm((current) => ({ ...current, founderSignatureUrl }));
+      setCardTemplateNotice("Signature uploaded. Save the template to use it on volunteer IDs.");
+    } catch (error) {
+      setCardTemplateNotice(error instanceof Error ? error.message : "The founder signature could not be uploaded.");
+    } finally {
+      setIsUploadingFounderSignature(false);
+      event.target.value = "";
+    }
   }
 
   async function saveCardTemplate() {
@@ -1880,7 +1899,7 @@ export function AdminDashboard({
                     </div>
                     <button type="button" className="btn secondary" onClick={() => editCardTemplate(null)}>New template</button>
                   </div>
-                  <p className="admin-id-template-help">Build a Blue Node ID with the brand colors, then edit either side in HTML. Volunteer details and profile QR codes fill in automatically. Scripts and embedded pages are blocked for safety.</p>
+                  <p className="admin-id-template-help">Build a Blue Node ID with the brand colors, upload the founder signature, then edit either side in HTML. Volunteer details and profile QR codes fill in automatically. Scripts and embedded pages are blocked for safety.</p>
                   <div className="admin-form-grid admin-id-template-form">
                     <label>
                       Template name
@@ -1898,6 +1917,18 @@ export function AdminDashboard({
                       Return contact email
                       <input type="email" maxLength={120} value={cardTemplateForm.contactEmail || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, contactEmail: event.target.value }))} />
                     </label>
+                    <div className="admin-span-2 admin-founder-signature-field">
+                      <label htmlFor="founder-signature-upload">Founder signature image (PNG recommended)</label>
+                      <input id="founder-signature-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFounderSignatureUpload} disabled={isUploadingFounderSignature} />
+                      <span className="admin-field-hint">Upload a signature image up to 3 MB. It is stored in Cloudinary and added above the founder’s name on the back of the ID.</span>
+                      {isUploadingFounderSignature ? <span className="admin-field-hint" role="status">Uploading signature…</span> : null}
+                      {cardTemplateForm.founderSignatureUrl ? (
+                        <div className="admin-founder-signature-preview">
+                          <img src={cardTemplateForm.founderSignatureUrl} alt="Founder signature preview" />
+                          <button type="button" className="btn secondary" onClick={() => setCardTemplateForm((current) => ({ ...current, founderSignatureUrl: "" }))}>Remove signature</button>
+                        </div>
+                      ) : null}
+                    </div>
                     <label className="admin-id-color-field">
                       Main color
                       <span><input type="color" value={cardTemplateForm.primaryColor || "#1652bd"} onChange={(event) => setCardTemplateForm((current) => ({ ...current, primaryColor: event.target.value }))} />{cardTemplateForm.primaryColor}</span>
@@ -1912,12 +1943,12 @@ export function AdminDashboard({
                     </label>
                     <details className="admin-span-2 admin-id-html-editor">
                       <summary>Edit front of the ID in HTML</summary>
-                      <p>HTML and CSS are supported. Tokens: <code>{"{{name}}"}</code>, <code>{"{{position}}"}</code>, <code>{"{{volunteerId}}"}</code>, <code>{"{{photoUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{primaryColor}}"}</code>, <code>{"{{accentColor}}"}</code>.</p>
+                      <p>HTML and CSS are supported. Tokens: <code>{"{{name}}"}</code>, <code>{"{{position}}"}</code>, <code>{"{{volunteerId}}"}</code>, <code>{"{{photoUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{founderSignatureUrl}}"}</code>, <code>{"{{primaryColor}}"}</code>, <code>{"{{accentColor}}"}</code>.</p>
                       <textarea aria-label="Front ID HTML template" spellCheck={false} maxLength={16000} rows={14} value={cardTemplateForm.frontHtml || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, frontHtml: event.target.value }))} />
                     </details>
                     <details className="admin-span-2 admin-id-html-editor">
                       <summary>Edit back of the ID in HTML</summary>
-                      <p>Tokens: <code>{"{{tagline}}"}</code>, <code>{"{{contactEmail}}"}</code>, <code>{"{{profileUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{founderName}}"}</code>, <code>{"{{founderTitle}}"}</code>.</p>
+                      <p>Tokens: <code>{"{{tagline}}"}</code>, <code>{"{{contactEmail}}"}</code>, <code>{"{{profileUrl}}"}</code>, <code>{"{{qrCodeUrl}}"}</code>, <code>{"{{founderName}}"}</code>, <code>{"{{founderTitle}}"}</code>, <code>{"{{founderSignatureUrl}}"}</code>.</p>
                       <textarea aria-label="Back ID HTML template" spellCheck={false} maxLength={16000} rows={14} value={cardTemplateForm.backHtml || ""} onChange={(event) => setCardTemplateForm((current) => ({ ...current, backHtml: event.target.value }))} />
                     </details>
                   </div>
@@ -1933,7 +1964,7 @@ export function AdminDashboard({
                     />
                   </div>
                   {cardTemplateNotice ? <p className="admin-field-hint" role="status">{cardTemplateNotice}</p> : null}
-                  <button type="button" className="submit-btn" onClick={saveCardTemplate} disabled={isSavingCardTemplate}>
+                  <button type="button" className="submit-btn" onClick={saveCardTemplate} disabled={isSavingCardTemplate || isUploadingFounderSignature}>
                     {isSavingCardTemplate ? "Saving template…" : editingCardTemplateId ? "Save template changes" : "Add template"}
                   </button>
                 </section>

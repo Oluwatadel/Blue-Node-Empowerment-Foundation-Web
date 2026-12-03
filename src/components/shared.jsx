@@ -103,10 +103,18 @@ export function VolunteerIdCardSet({ volunteer, profileUrl, templates = [] }) {
     tagline: template.tagline,
     founderName: template.founderName,
     founderTitle: template.founderTitle,
-    contactEmail: template.contactEmail
+    contactEmail: template.contactEmail,
+    founderSignatureUrl: template.founderSignatureUrl || ""
   };
   const frontDocument = makeVolunteerCardDocument(template.frontHtml, values);
-  const backDocument = makeVolunteerCardDocument(template.backHtml, values);
+  let backHtml = template.backHtml;
+  if (values.founderSignatureUrl && !backHtml.includes("{{founderSignatureUrl}}")) {
+    backHtml = backHtml.replace(
+      '<span class="signature">{{founderName}} · {{founderTitle}}</span>',
+      '<span class="signature-wrap"><img class="signature-image" src="{{founderSignatureUrl}}" alt="Founder signature"><span class="signature">{{founderName}} · {{founderTitle}}</span></span>'
+    );
+  }
+  const backDocument = makeVolunteerCardDocument(backHtml, values);
 
   return (
     <div className="volunteer-id-card-set">

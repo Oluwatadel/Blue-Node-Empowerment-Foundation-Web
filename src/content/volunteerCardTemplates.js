@@ -31,7 +31,7 @@ const blueNodeBackHtml = `<style>
   .brand{font-size:10px;font-weight:900;letter-spacing:.04em}.brand small{display:block;margin-top:3px;color:#d4e6ff;font-size:6px;letter-spacing:.12em}
   .tagline{align-self:center;margin:0;padding:2% 9%;color:#45618d;font-size:8px;font-weight:700;line-height:1.35;text-align:center}
   .qr-wrap{display:grid;align-content:center;justify-items:center;gap:5px}.qr{width:75px;height:75px;padding:5px;border:2px solid var(--primary,#092d75);border-radius:9px;background:#fff;object-fit:contain}.qr-label{font-size:7px;font-weight:900;letter-spacing:.13em}
-  .return{display:grid;align-content:center;justify-items:center;gap:4px;margin:0 7%;padding:4%;border-radius:9px;background:white;text-align:center}.return small{font-size:7px;font-weight:800;letter-spacing:.1em}.return strong{font-size:12px}.return a,.return span{color:#45618d;font-size:8px;overflow-wrap:anywhere}.return .signature{color:var(--primary,#092d75);font-family:cursive;font-size:10px;font-style:italic;font-weight:700}
+  .return{display:grid;align-content:center;justify-items:center;gap:4px;margin:0 7%;padding:4%;border-radius:9px;background:white;text-align:center}.return small{font-size:7px;font-weight:800;letter-spacing:.1em}.return strong{font-size:12px}.return a,.return span{color:#45618d;font-size:8px;overflow-wrap:anywhere}.return .signature-wrap{display:grid;justify-items:center;gap:2px}.return .signature-image{max-width:88px;height:18px;object-fit:contain}.return .signature-image[src=""]{display:none}.return .signature{color:var(--primary,#092d75);font-family:cursive;font-size:10px;font-style:italic;font-weight:700}
   .notice{align-self:center;margin:0;padding:3% 9%;color:#506482;font-size:7px;line-height:1.35;text-align:center}
   .stripe{position:absolute;right:0;bottom:0;left:0;height:5px;background:var(--accent,#ef7628)}
 </style>
@@ -39,7 +39,7 @@ const blueNodeBackHtml = `<style>
   <header class="top"><img src="/assets/images/logo.PNG" alt=""><span class="brand">BLUE NODE FOUNDATION<small>EMPOWERING PEOPLE, CREATING IMPACT</small></span></header>
   <p class="tagline">{{tagline}}</p>
   <div class="qr-wrap"><img class="qr" src="{{qrCodeUrl}}" alt="QR code to verify this volunteer profile"><span class="qr-label">SCAN TO VERIFY PROFILE</span></div>
-  <section class="return"><small>IF FOUND, PLEASE RETURN TO</small><strong>BLUE NODE FOUNDATION</strong><a href="mailto:{{contactEmail}}">{{contactEmail}}</a><span>bluenodefoundation.org</span><span class="signature">{{founderName}} · {{founderTitle}}</span></section>
+  <section class="return"><small>IF FOUND, PLEASE RETURN TO</small><strong>BLUE NODE FOUNDATION</strong><a href="mailto:{{contactEmail}}">{{contactEmail}}</a><span>bluenodefoundation.org</span><span class="signature-wrap"><img class="signature-image" src="{{founderSignatureUrl}}" alt="Founder signature"><span class="signature">{{founderName}} · {{founderTitle}}</span></span></section>
   <p class="notice">This card remains the property of Blue Node Foundation. It is valid only while this volunteer profile is active and is not a government-issued identity document. Return it when the volunteer role ends.</p>
   <i class="stripe"></i>
 </main>`;
@@ -54,6 +54,7 @@ export const defaultVolunteerCardTemplates = [
     founderName: "Ayorinde Jolaosho",
     founderTitle: "Founder",
     contactEmail: "bluenodefoundation@gmail.com",
+    founderSignatureUrl: "",
     frontHtml: blueNodeFrontHtml,
     backHtml: blueNodeBackHtml
   },
@@ -66,6 +67,7 @@ export const defaultVolunteerCardTemplates = [
     founderName: "Ayorinde Jolaosho",
     founderTitle: "Founder",
     contactEmail: "bluenodefoundation@gmail.com",
+    founderSignatureUrl: "",
     frontHtml: blueNodeFrontHtml,
     backHtml: blueNodeBackHtml
   }

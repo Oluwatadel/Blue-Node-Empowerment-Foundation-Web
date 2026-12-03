@@ -126,13 +126,13 @@ export async function fetchVolunteerIdDownload(downloadToken) {
   return requestJson(`/api/volunteers?id=${encodeURIComponent(downloadToken)}`);
 }
 
-export async function uploadVolunteerPhoto(file) {
+async function uploadCloudinaryImage(file, purpose, label) {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file?.type)) {
-    throw new Error("Choose a JPG, PNG, or WebP photo.");
+    throw new Error(`Choose a JPG, PNG, or WebP ${label}.`);
   }
   if (file.size > 3 * 1024 * 1024) {
-    throw new Error("The photo must be 3 MB or smaller.");
+    throw new Error(`The ${label} must be 3 MB or smaller.`);
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -144,10 +144,18 @@ export async function uploadVolunteerPhoto(file) {
   const result = await requestJson("/api/cloudinary-upload", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mimeType: file.type, base64: btoa(binary) })
+    body: JSON.stringify({ mimeType: file.type, base64: btoa(binary), purpose })
   });
   if (!result.photoUrl) {
-    throw new Error("The photo could not be uploaded. Please try again.");
+    throw new Error(`The ${label} could not be uploaded. Please try again.`);
   }
   return result.photoUrl;
+}
+
+export async function uploadVolunteerPhoto(file) {
+  return uploadCloudinaryImage(file, "volunteer-photo", "photo");
+}
+
+export async function uploadFounderSignature(file) {
+  return uploadCloudinaryImage(file, "founder-signature", "founder signature");
 }

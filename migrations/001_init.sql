@@ -93,11 +93,13 @@ CREATE TABLE IF NOT EXISTS volunteer_card_templates (
   founder_name TEXT NOT NULL DEFAULT '',
   founder_title TEXT NOT NULL DEFAULT '',
   contact_email TEXT NOT NULL DEFAULT '',
+  founder_signature_url TEXT NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE volunteer_card_templates ADD COLUMN IF NOT EXISTS front_html TEXT NOT NULL DEFAULT '';
 ALTER TABLE volunteer_card_templates ADD COLUMN IF NOT EXISTS back_html TEXT NOT NULL DEFAULT '';
+ALTER TABLE volunteer_card_templates ADD COLUMN IF NOT EXISTS founder_signature_url TEXT NOT NULL DEFAULT '';
 
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS volunteers ADD COLUMN IF NOT EXISTS volunteer_code TEXT NOT NULL DEFAULT '';

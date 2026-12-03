@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { verifyAdminSession } from "./_auth.js";
 
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
 const MAX_BODY_BYTES = 4_400_000;
@@ -56,6 +57,15 @@ export default async function handler(req, res) {
 
   try {
     const body = await readJsonBody(req);
+    const purpose = String(body?.purpose || "volunteer-photo");
+    if (purpose !== "volunteer-photo" && purpose !== "founder-signature") {
+      sendJson(res, 400, { error: "Choose a supported image upload type." });
+      return;
+    }
+    if (purpose === "founder-signature" && !verifyAdminSession(req)) {
+      sendJson(res, 401, { error: "Admin sign-in required to upload the founder signature." });
+      return;
+    }
     const mimeType = String(body?.mimeType || "").toLowerCase();
     const base64 = String(body?.base64 || "");
     if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(mimeType) || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64)) {
@@ -74,11 +84,11 @@ export default async function handler(req, res) {
     }
 
     const parameters = {
-      folder: "bluenode/volunteers",
+      folder: purpose === "founder-signature" ? "bluenode/id-cards/signatures" : "bluenode/volunteers",
       timestamp: Math.floor(Date.now() / 1000)
     };
     const data = new FormData();
-    data.append("file", new Blob([image], { type: mimeType }), "volunteer-photo");
+    data.append("file", new Blob([image], { type: mimeType }), purpose === "founder-signature" ? "founder-signature" : "volunteer-photo");
     data.append("api_key", CLOUDINARY_API_KEY);
     data.append("folder", parameters.folder);
     data.append("timestamp", String(parameters.timestamp));

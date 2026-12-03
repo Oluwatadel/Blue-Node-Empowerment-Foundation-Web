@@ -116,7 +116,7 @@ export default async function handler(req, res) {
         const result = await pool.query(
           `SELECT v.name, v.photo_url, v.volunteer_code, v.position, v.profile_token, v.card_template,
                   t.name AS template_name, t.primary_color, t.accent_color, t.tagline,
-                  t.founder_name, t.founder_title, t.contact_email, t.front_html, t.back_html
+                  t.founder_name, t.founder_title, t.contact_email, t.founder_signature_url, t.front_html, t.back_html
            FROM volunteers v
            LEFT JOIN volunteer_card_templates t ON t.id = v.card_template
            WHERE v.id_download_token = $1 AND v.status = 'active' AND v.public_profile_consent = TRUE LIMIT 1`,
@@ -143,6 +143,7 @@ export default async function handler(req, res) {
             founderName: row.founder_name,
             founderTitle: row.founder_title,
             contactEmail: row.contact_email,
+            founderSignatureUrl: row.founder_signature_url || "",
             frontHtml: row.front_html || "",
             backHtml: row.back_html || ""
           } : null
