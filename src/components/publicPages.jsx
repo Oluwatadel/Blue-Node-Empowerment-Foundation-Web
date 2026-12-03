@@ -898,10 +898,10 @@ export function VolunteerIdDownloadPage({ downloadToken }) {
   return (
     <main className="page-main volunteer-id-download-page">
       <section className="section-shell page-section">
-        <div className="volunteer-id-download-heading"><p className="section-kicker">Blue Node Foundation</p><h1>Your volunteer ID</h1><p>Save both sides of your card as a PDF from the print dialog.</p></div>
+        <div className="volunteer-id-download-heading"><p className="section-kicker">Blue Node Foundation</p><h1>Your volunteer ID</h1><p>The PDF contains the front and back on separate, card-sized pages. Choose 100% or Actual size if you print it.</p></div>
         <VolunteerIdCardSet volunteer={volunteer} profileUrl={profileUrl} templates={volunteer.cardTemplateConfig ? [volunteer.cardTemplateConfig] : undefined} />
         <button id="download-volunteer-id" type="button" className="volunteer-profile-actions" onClick={() => window.print()}>Download ID as PDF</button>
-        <p className="volunteer-profile-caption">Choose <strong>Save as PDF</strong> in the print dialog. The front and back are on separate pages.</p>
+        <p className="volunteer-profile-caption">Choose <strong>Save as PDF</strong> in the print dialog. The PDF pages use standard ID-card dimensions.</p>
       </section>
     </main>
   );

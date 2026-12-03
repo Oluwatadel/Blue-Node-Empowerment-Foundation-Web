@@ -71,7 +71,7 @@ function makeVolunteerCardDocument(markup, values) {
   parsed.querySelectorAll("style").forEach((style) => {
     style.textContent = style.textContent.replace(/@import[^;]+;?|url\s*\([^)]*\)|expression\s*\([^)]*\)/gi, "");
   });
-  parsed.head.insertAdjacentHTML("beforeend", "<style>*,*::before,*::after{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:Arial,Helvetica,sans-serif}</style>");
+  parsed.head.insertAdjacentHTML("beforeend", "<style>*,*::before,*::after{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:Arial,Helvetica,sans-serif}@media print{@page{size:54mm 85.6mm;margin:0}html,body{width:54mm!important;height:85.6mm!important;min-width:54mm!important;min-height:85.6mm!important;margin:0!important;padding:0!important;overflow:hidden!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>");
 
   let documentHtml = `<!doctype html>${parsed.documentElement.outerHTML}`;
   Object.entries(values).forEach(([key, value]) => {

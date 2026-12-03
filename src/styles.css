@@ -7790,3 +7790,24 @@ body {
   .admin-volunteer-detail-intro { align-items: flex-start; }
   .admin-volunteer-id-link-panel .admin-table-actions { flex-wrap: wrap; }
 }
+
+/* Print the exact same ID-card iframes on two standard CR80-sized PDF pages. */
+@media print {
+  @page { size: 54mm 85.6mm; margin: 0; }
+  html,
+  body,
+  #root { width: 54mm !important; min-width: 54mm !important; max-width: 54mm !important; margin: 0 !important; padding: 0 !important; }
+  .site-header,
+  .top-nav,
+  .site-footer,
+  .chat-widget,
+  .volunteer-id-download-heading,
+  .volunteer-id-download-page .volunteer-profile-actions,
+  .volunteer-id-download-page .volunteer-profile-caption { display: none !important; }
+  .volunteer-id-download-page,
+  .volunteer-id-download-page .section-shell.page-section { display: block !important; width: 54mm !important; min-width: 54mm !important; max-width: 54mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .volunteer-id-download-page .volunteer-id-card-set { display: block !important; width: 54mm !important; min-width: 54mm !important; max-width: 54mm !important; margin: 0 !important; padding: 0 !important; }
+  .volunteer-id-download-page .volunteer-id-preview-side { display: block !important; width: 54mm !important; min-width: 54mm !important; max-width: 54mm !important; height: 85.6mm !important; min-height: 85.6mm !important; max-height: 85.6mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; break-inside: avoid !important; break-after: page !important; page-break-after: always !important; }
+  .volunteer-id-download-page .volunteer-id-preview-side:last-child { break-after: auto !important; page-break-after: auto !important; }
+  .volunteer-id-download-page .volunteer-id-html-frame { display: block !important; position: static !important; inset: auto !important; width: 54mm !important; min-width: 54mm !important; max-width: 54mm !important; height: 85.6mm !important; min-height: 85.6mm !important; max-height: 85.6mm !important; margin: 0 !important; border: 0 !important; border-radius: 3mm !important; box-shadow: none !important; aspect-ratio: auto !important; print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
+}
