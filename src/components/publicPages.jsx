@@ -9,7 +9,6 @@ import {
 import {
   getDriveThumbnailUrl,
   formatEventDate,
-  getImminentEvent,
   isUpcomingEvent,
   getPortfolioCategoryByIdOrLabel,
   isExternalLink,
@@ -939,7 +938,7 @@ export function SocialsPage({ socialLinks }) {
   );
 }
 
-function EventAlertBanner({ event }) {
+export function EventAlertBanner({ event }) {
   const announcement = String(event.bannerMessage || "").trim() || `${event.title} · ${formatEventDate(event.dateTime)} · ${event.location}`;
   const daysUntil = Math.max(0, Math.ceil((new Date(event.dateTime).getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
   const countdownLabel = daysUntil === 0 ? "Today" : `In ${daysUntil} day${daysUntil === 1 ? "" : "s"}`;
@@ -972,7 +971,6 @@ export function EventsPage({ events }) {
   const [activeEventIndex, setActiveEventIndex] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const sortedEvents = [...events].filter((event) => isUpcomingEvent(event, now)).sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime));
-  const imminentEvent = getImminentEvent(sortedEvents, now);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -1007,7 +1005,6 @@ export function EventsPage({ events }) {
     <main className="events-main">
       {sortedEvents.length ? (
         <>
-        {imminentEvent ? <EventAlertBanner event={imminentEvent} /> : null}
         <section className="events-showcase">
           <div className="events-showcase-brand">
             <span className="events-brand-mark" />

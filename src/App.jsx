@@ -31,6 +31,7 @@ import {
   getCardsPerView,
   getRouteFromPath,
   getSelectedEvent,
+  getImminentEvent,
   isUpcomingEvent,
   getSelectedProgram,
   navigateTo,
@@ -51,6 +52,7 @@ import {
   ContactPage,
   EventDetailPage,
   EventsPage,
+  EventAlertBanner,
   HomePage,
   ImpactPage,
   ProgramGallery,
@@ -82,6 +84,7 @@ export default function App() {
   });
   const [currentSlide, setCurrentSlide] = useState(0);
   const [events, setEvents] = useState(() => readStoredEvents());
+  const [eventBannerNow, setEventBannerNow] = useState(() => Date.now());
   const [programs, setPrograms] = useState(() => readStoredPrograms());
   const [portfolios, setPortfolios] = useState(() => readStoredPortfolios());
   const [socialLinks, setSocialLinks] = useState(() => readStoredSocialLinks());
@@ -137,6 +140,12 @@ export default function App() {
     : "";
   const activeNavRoute = getActiveNavRoute(route);
   const isAdminRoute = route === "admin";
+  const imminentEvent = getImminentEvent(events, eventBannerNow);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setEventBannerNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const isMobile = cardsPerView === 1;
 
   useEffect(() => {
@@ -778,6 +787,7 @@ export default function App() {
         onToggleMobileNav={toggleMobileNav}
         isAdminRoute={isAdminRoute}
       />
+      {isAdminRoute || !imminentEvent ? null : <EventAlertBanner event={imminentEvent} />}
       {renderPage()}
       {isAdminRoute ? null : <SocialFooter socialLinks={socialLinks} />}
       {isAdminRoute ? null : <ChatWidget programs={programs} events={events} socialLinks={socialLinks} />}
