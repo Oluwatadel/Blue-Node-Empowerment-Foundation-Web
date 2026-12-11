@@ -3276,7 +3276,7 @@ main,
 .event-alert-details:hover,
 .event-alert-details:focus-within,
 .event-alert-details[open] { z-index: 1001; }
-.event-alert-info-trigger { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.62); border-radius: 9px; background: transparent; color: #fff; font: inherit; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.event-alert-info-trigger { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.62); border-radius: 9px; background: transparent; color: #fff; font: inherit; font-size: .8rem; font-weight: 800; white-space: nowrap; animation: event-alert-control-pulse 1.8s ease-out infinite; }
 .event-alert-info-trigger:hover,
 .event-alert-info-trigger:focus-visible { background: rgba(255,255,255,.14); outline: 2px solid rgba(255,255,255,.65); outline-offset: 2px; }
 .event-alert-info-trigger::before { width: 8px; height: 8px; flex: 0 0 8px; border: 1px solid #fff; border-radius: 50%; background: #ff3548; content: ""; box-shadow: 0 0 0 0 rgba(255,53,72,.82); animation: event-alert-link-pulse 1.7s ease-out infinite; }
@@ -3285,11 +3285,12 @@ main,
 .event-alert-popover strong { color: #9f1e2c; font-size: 1.02rem; }
 .event-alert-popover > span { color: #606d82; font-size: .84rem; }
 .event-alert-popover p { margin: 3px 0; color: #36445b; font-size: .9rem; line-height: 1.5; }
-.event-alert-popover a { justify-self: start; color: #a21f2e; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.event-alert-popover a { display: inline-flex; align-items: center; justify-self: start; padding: 5px 8px; border-radius: 8px; color: #a21f2e; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; animation: event-alert-control-pulse 1.8s ease-out infinite; }
 .event-alert-popover a::before { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #ff3548; content: ""; box-shadow: 0 0 0 0 rgba(255,53,72,.82); animation: event-alert-link-pulse 1.7s ease-out infinite; }
 @keyframes event-alert-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes event-alert-pulse { 0% { transform: scale(.65); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
 @keyframes event-alert-link-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,53,72,.82); } 100% { box-shadow: 0 0 0 8px rgba(255,53,72,0); } }
+@keyframes event-alert-control-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,53,72,.78); } 70% { box-shadow: 0 0 0 7px rgba(255,53,72,0); } 100% { box-shadow: 0 0 0 0 rgba(255,53,72,0); } }
 
 .events-showcase {
   position: relative;
@@ -7892,9 +7893,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .event-alert-marquee > span { animation: none; padding-left: 0; }
-  .event-alert-pulse::after,
-  .event-alert-info-trigger::before { animation: none; box-shadow: 0 0 0 3px rgba(255,53,72,.35); }
-  .event-alert-popover a::before { animation: none; box-shadow: 0 0 0 3px rgba(255,53,72,.35); }
 }
 
 /* Print the exact same ID-card iframes on two standard CR80-sized PDF pages. */

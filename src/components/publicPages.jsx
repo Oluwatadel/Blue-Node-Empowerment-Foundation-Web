@@ -1016,7 +1016,7 @@ export function EventAlertBanner({ event }) {
           className="event-alert-popover"
           role="region"
           aria-label={`${event.title} event information`}
-          style={trayPosition}
+          style={{ ...trayPosition, position: "fixed", zIndex: 2147483647 }}
           onMouseEnter={() => window.clearTimeout(closeTimerRef.current)}
           onMouseLeave={scheduleTrayClose}
         >
