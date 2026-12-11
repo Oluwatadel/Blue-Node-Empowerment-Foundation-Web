@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   aboutCards,
   HOME_HERO_IMAGE_ID,
@@ -939,6 +940,10 @@ export function SocialsPage({ socialLinks }) {
 }
 
 export function EventAlertBanner({ event }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [trayPosition, setTrayPosition] = useState(null);
+  const summaryRef = useRef(null);
+  const closeTimerRef = useRef(null);
   const announcement = String(event.bannerMessage || "").trim() || `${event.title} · ${formatEventDate(event.dateTime)} · ${event.location}`;
   const daysUntil = Math.max(0, Math.ceil((new Date(event.dateTime).getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
   const countdownLabel = daysUntil === 0 ? "Today" : `In ${daysUntil} day${daysUntil === 1 ? "" : "s"}`;
@@ -947,6 +952,41 @@ export function EventAlertBanner({ event }) {
     ? customHref
     : `/event/${event.id}`;
 
+  function updateTrayPosition() {
+    const rect = summaryRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(370, window.innerWidth - 32);
+    const left = Math.max(16, Math.min(rect.right - width, window.innerWidth - width - 16));
+    const below = rect.bottom + 12;
+    const top = below + 280 <= window.innerHeight - 16 ? below : Math.max(16, rect.top - 280);
+    setTrayPosition({ top, left, width });
+  }
+
+  function openTray() {
+    window.clearTimeout(closeTimerRef.current);
+    updateTrayPosition();
+    setDetailsOpen(true);
+  }
+
+  function scheduleTrayClose() {
+    window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => setDetailsOpen(false), 180);
+  }
+
+  useEffect(() => {
+    if (!detailsOpen) return undefined;
+    updateTrayPosition();
+    const reposition = () => updateTrayPosition();
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
+  }, [detailsOpen]);
+
+  useEffect(() => () => window.clearTimeout(closeTimerRef.current), []);
+
   return (
     <aside className="event-alert-banner" aria-label={`Imminent event: ${event.title}`}>
       <span className="event-alert-pulse" aria-hidden="true" />
@@ -954,15 +994,39 @@ export function EventAlertBanner({ event }) {
       <div className="event-alert-marquee" aria-hidden="true">
         <span>{announcement}<b>✦</b>{announcement}<b>✦</b></span>
       </div>
-      <details className="event-alert-details">
-        <summary>Event info</summary>
-        <div className="event-alert-popover">
+      <div className="event-alert-details" onMouseEnter={openTray} onMouseLeave={scheduleTrayClose}>
+        <button
+          ref={summaryRef}
+          type="button"
+          className="event-alert-info-trigger"
+          aria-expanded={detailsOpen}
+          aria-controls="event-alert-popover"
+          onFocus={openTray}
+          onClick={() => (detailsOpen ? setDetailsOpen(false) : openTray())}
+          onKeyDown={(keyboardEvent) => {
+            if (keyboardEvent.key === "Escape") setDetailsOpen(false);
+          }}
+        >
+          Event info
+        </button>
+      </div>
+      {detailsOpen && trayPosition && typeof document !== "undefined" ? createPortal(
+        <div
+          id="event-alert-popover"
+          className="event-alert-popover"
+          role="region"
+          aria-label={`${event.title} event information`}
+          style={trayPosition}
+          onMouseEnter={() => window.clearTimeout(closeTimerRef.current)}
+          onMouseLeave={scheduleTrayClose}
+        >
           <strong>{event.title}</strong>
           <span>{formatEventDate(event.dateTime)} · {event.location}</span>
           <p>{event.bannerInfo || event.description}</p>
           <a href={href}>{event.bannerCtaLabel || "View event details"}</a>
-        </div>
-      </details>
+        </div>,
+        document.body
+      ) : null}
     </aside>
   );
 }
