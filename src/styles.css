@@ -3249,12 +3249,13 @@ main,
 
 .event-alert-banner {
   position: relative;
-  z-index: 5;
+  z-index: 1000;
   display: flex;
   align-items: center;
   gap: 14px;
   min-height: 58px;
-  margin: 0 0 18px;
+  width: calc(100% - 10vw);
+  margin: 12px auto 18px;
   padding: 10px 16px;
   overflow: visible;
   border: 1px solid rgba(255,255,255,.22);
@@ -3271,12 +3272,15 @@ main,
 .event-alert-marquee b { color: #ffd9aa; }
 .event-alert-banner:hover .event-alert-marquee > span,
 .event-alert-banner:focus-within .event-alert-marquee > span { animation-play-state: paused; }
-.event-alert-details { position: relative; flex: 0 0 auto; }
+.event-alert-details { position: relative; z-index: 1; flex: 0 0 auto; }
+.event-alert-details:hover,
+.event-alert-details:focus-within,
+.event-alert-details[open] { z-index: 1001; }
 .event-alert-details summary { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.62); border-radius: 9px; color: #fff; font-size: .8rem; font-weight: 800; list-style: none; white-space: nowrap; }
 .event-alert-details summary::-webkit-details-marker { display: none; }
 .event-alert-details summary::before { width: 8px; height: 8px; border-radius: 50%; background: #ffe59a; content: ""; box-shadow: 0 0 0 0 rgba(255,229,154,.68); animation: event-alert-link-pulse 1.7s ease-out infinite; }
 .event-alert-details summary::after { content: "⌄"; padding-left: 7px; }
-.event-alert-popover { position: absolute; top: calc(100% + 12px); right: 0; z-index: 8; display: none; width: min(370px, calc(100vw - 40px)); gap: 8px; padding: 18px; border: 1px solid #efd2d2; border-radius: 14px; background: #fff; box-shadow: 0 18px 42px rgba(26, 35, 55, .2); color: #24324a; white-space: normal; }
+.event-alert-popover { position: absolute; top: calc(100% + 12px); right: 0; z-index: 1002; display: none; width: min(370px, calc(100vw - 40px)); gap: 8px; padding: 18px; border: 1px solid #efd2d2; border-radius: 14px; background: #fff; box-shadow: 0 18px 42px rgba(26, 35, 55, .2); color: #24324a; white-space: normal; }
 .event-alert-details:hover .event-alert-popover,
 .event-alert-banner:hover .event-alert-popover,
 .event-alert-details:focus-within .event-alert-popover,
@@ -5976,6 +5980,8 @@ main,
 }
 
 @media (max-width: 1280px) {
+  .event-alert-banner { width: calc(100% - 8vw); }
+
   .top-nav {
     position: static;
     display: grid;
