@@ -31,6 +31,7 @@ import {
   getCardsPerView,
   getRouteFromPath,
   getSelectedEvent,
+  isUpcomingEvent,
   getSelectedProgram,
   navigateTo,
   readStoredEvents,
@@ -124,7 +125,10 @@ export default function App() {
   }
 
   const selectedProgram = useMemo(() => getSelectedProgram(window.location.pathname, programs), [programs, route]);
-  const selectedEvent = useMemo(() => getSelectedEvent(window.location.pathname, events), [events, route]);
+  const selectedEvent = useMemo(() => {
+    const selected = getSelectedEvent(window.location.pathname, events);
+    return selected && isUpcomingEvent(selected) ? selected : null;
+  }, [events, route]);
   const selectedVolunteerToken = route === "volunteer-profile"
     ? decodeURIComponent(window.location.pathname.replace(/^\/(?:member|volunteer)\//, ""))
     : "";

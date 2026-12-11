@@ -313,6 +313,22 @@ export function getCountdownParts(dateTime) {
   return { days, hours, minutes, seconds };
 }
 
+export function isUpcomingEvent(event, now = Date.now()) {
+  const eventTime = new Date(event?.dateTime || "").getTime();
+  return Number.isFinite(eventTime) && eventTime > now;
+}
+
+export function getImminentEvent(events = [], now = Date.now()) {
+  return [...(Array.isArray(events) ? events : [])]
+    .filter((event) => {
+      if (event?.bannerEnabled === false || !isUpcomingEvent(event, now)) return false;
+      const eventTime = new Date(event.dateTime).getTime();
+      const days = Number.isFinite(Number(event.bannerDaysBefore)) ? Math.max(1, Number(event.bannerDaysBefore)) : 15;
+      return eventTime - now <= days * 24 * 60 * 60 * 1000;
+    })
+    .sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime))[0] || null;
+}
+
 export function getCardsPerView(width) {
   if (width < 760) {
     return 1;

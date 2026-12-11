@@ -262,7 +262,13 @@ export function AdminDashboard({
     location: "",
     dateTime: "",
     description: "",
-    flyerImage: ""
+    flyerImage: "",
+    bannerEnabled: true,
+    bannerMessage: "",
+    bannerInfo: "",
+    bannerCtaLabel: "",
+    bannerCtaUrl: "",
+    bannerDaysBefore: 15
   };
   const emptyProgramForm = {
     id: "",
@@ -937,6 +943,7 @@ export function AdminDashboard({
   async function saveEvent() {
     const saved = await onSaveEvent({
       ...eventFormState,
+      bannerDaysBefore: Math.min(60, Math.max(1, Number.parseInt(String(eventFormState.bannerDaysBefore || 15), 10) || 15)),
       id: eventFormState.id || `event-${Date.now()}`
     });
 
@@ -1638,13 +1645,14 @@ export function AdminDashboard({
                 subtitle="Manage"
                 createLabel="Create event"
                 onCreate={openEventCreate}
-                columns={["Title", "Date", "Location", "Actions"]}
+                columns={["Title", "Date", "Location", "Alert banner", "Actions"]}
               >
                 {renderTableRows(sortedEvents, (event) => (
                   <tr key={event.id}>
                     <td data-label="Title">{event.title}</td>
                     <td data-label="Date">{formatEventDate(event.dateTime)}</td>
                     <td data-label="Location">{event.location}</td>
+                    <td data-label="Alert banner">{event.bannerEnabled === false ? "Off" : `On · ${event.bannerDaysBefore || 15} days before`}</td>
                     <td data-label="Actions">
                       <div className="admin-table-actions">
                         <button type="button" className="btn secondary" onClick={() => openEventEdit(event)}>
@@ -2201,6 +2209,36 @@ export function AdminDashboard({
                 onChange={(event) => setEventFormState((current) => ({ ...current, description: event.target.value }))}
               />
             </label>
+            <fieldset className="admin-span-2 admin-event-banner-fields">
+              <legend>Upcoming event alert banner</legend>
+              <label className="admin-event-banner-toggle">
+                <input type="checkbox" checked={eventFormState.bannerEnabled !== false} onChange={(event) => setEventFormState((current) => ({ ...current, bannerEnabled: event.target.checked }))} />
+                Show the red alert banner before this event
+              </label>
+              <div className="admin-form-grid">
+                <label>
+                  Start showing (days before)
+                  <input type="number" min="1" max="60" value={eventFormState.bannerDaysBefore || 15} onChange={(event) => setEventFormState((current) => ({ ...current, bannerDaysBefore: event.target.value }))} />
+                </label>
+                <label>
+                  Banner action label (optional)
+                  <input maxLength={40} value={eventFormState.bannerCtaLabel || ""} onChange={(event) => setEventFormState((current) => ({ ...current, bannerCtaLabel: event.target.value }))} placeholder="View event details" />
+                </label>
+                <label className="admin-span-2">
+                  Scrolling banner message (optional)
+                  <input maxLength={180} value={eventFormState.bannerMessage || ""} onChange={(event) => setEventFormState((current) => ({ ...current, bannerMessage: event.target.value }))} placeholder="Leave blank to show the event title, date, and location" />
+                </label>
+                <label className="admin-span-2">
+                  Hover/tap details (optional)
+                  <textarea rows="3" maxLength={700} value={eventFormState.bannerInfo || ""} onChange={(event) => setEventFormState((current) => ({ ...current, bannerInfo: event.target.value }))} placeholder="Extra information to show when visitors open Event info" />
+                </label>
+                <label className="admin-span-2">
+                  Banner action link (optional)
+                  <input type="text" maxLength={300} value={eventFormState.bannerCtaUrl || ""} onChange={(event) => setEventFormState((current) => ({ ...current, bannerCtaUrl: event.target.value }))} placeholder="https://… or /event/…" />
+                </label>
+              </div>
+              <p className="admin-field-hint">The red banner appears on the Events page for the earliest upcoming event when it reaches this lead time. It scrolls right to left; visitors can hover, focus, or tap Event info for details.</p>
+            </fieldset>
           </div>
         </ModalShell>
       ) : null}

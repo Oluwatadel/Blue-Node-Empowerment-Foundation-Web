@@ -9,7 +9,8 @@ import {
 import {
   getDriveThumbnailUrl,
   formatEventDate,
-  getCountdownParts,
+  getImminentEvent,
+  isUpcomingEvent,
   getPortfolioCategoryByIdOrLabel,
   isExternalLink,
   normalizePortfolioValue,
@@ -92,7 +93,7 @@ function UpcomingEventsSection({ events }) {
   const [activeEventIndex, setActiveEventIndex] = useState(0);
   const touchStartX = useRef(null);
   const upcomingEvents = events
-    .filter((event) => getCountdownParts(event.dateTime))
+    .filter((event) => isUpcomingEvent(event))
     .sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime))
     .slice(0, 3);
   const featuredEvent = upcomingEvents[activeEventIndex] ?? upcomingEvents[0] ?? null;
@@ -938,13 +939,49 @@ export function SocialsPage({ socialLinks }) {
   );
 }
 
+function EventAlertBanner({ event }) {
+  const announcement = String(event.bannerMessage || "").trim() || `${event.title} · ${formatEventDate(event.dateTime)} · ${event.location}`;
+  const daysUntil = Math.max(0, Math.ceil((new Date(event.dateTime).getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+  const countdownLabel = daysUntil === 0 ? "Today" : `In ${daysUntil} day${daysUntil === 1 ? "" : "s"}`;
+  const customHref = String(event.bannerCtaUrl || "").trim();
+  const href = /^https?:\/\//i.test(customHref) || (customHref.startsWith("/") && !customHref.startsWith("//"))
+    ? customHref
+    : `/event/${event.id}`;
+
+  return (
+    <aside className="event-alert-banner" aria-label={`Imminent event: ${event.title}`}>
+      <span className="event-alert-pulse" aria-hidden="true" />
+      <span className="event-alert-label">{countdownLabel}</span>
+      <div className="event-alert-marquee" aria-hidden="true">
+        <span>{announcement}<b>✦</b>{announcement}<b>✦</b></span>
+      </div>
+      <details className="event-alert-details">
+        <summary>Event info</summary>
+        <div className="event-alert-popover">
+          <strong>{event.title}</strong>
+          <span>{formatEventDate(event.dateTime)} · {event.location}</span>
+          <p>{event.bannerInfo || event.description}</p>
+          <a href={href}>{event.bannerCtaLabel || "View event details"}</a>
+        </div>
+      </details>
+    </aside>
+  );
+}
+
 export function EventsPage({ events }) {
-  const sortedEvents = [...events].sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime));
   const [activeEventIndex, setActiveEventIndex] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const sortedEvents = [...events].filter((event) => isUpcomingEvent(event, now)).sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime));
+  const imminentEvent = getImminentEvent(sortedEvents, now);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     setActiveEventIndex(0);
-  }, [events.length]);
+  }, [sortedEvents.length]);
 
   function showNextEvent() {
     setActiveEventIndex((currentIndex) => {
@@ -969,6 +1006,8 @@ export function EventsPage({ events }) {
   return (
     <main className="events-main">
       {sortedEvents.length ? (
+        <>
+        {imminentEvent ? <EventAlertBanner event={imminentEvent} /> : null}
         <section className="events-showcase">
           <div className="events-showcase-brand">
             <span className="events-brand-mark" />
@@ -1032,6 +1071,7 @@ export function EventsPage({ events }) {
             </div>
           </div>
         </section>
+        </>
       ) : (
         <section className="events-empty">
           <div className="events-empty-card">

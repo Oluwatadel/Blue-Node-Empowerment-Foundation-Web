@@ -59,7 +59,7 @@ function normalizePortfolioCategories(value) {
 
 async function loadContent(pool) {
   const [eventsResult, programsResult, socialLinksResult, usersResult, portfoliosResult] = await Promise.all([
-    pool.query("SELECT id, title, location, date_time, description, flyer_image FROM events ORDER BY date_time ASC"),
+    pool.query("SELECT id, title, location, date_time, description, flyer_image, banner_enabled, banner_message, banner_info, banner_cta_label, banner_cta_url, banner_days_before FROM events ORDER BY date_time ASC"),
     pool.query("SELECT slug, id, title, body, image_id, gallery_image_ids FROM programs ORDER BY title ASC"),
     pool.query("SELECT id, name, href, icon, handle, description FROM social_links ORDER BY name ASC"),
     pool.query("SELECT id, name, portfolio_id, portfolio, image_url, phone_number, email, career, display_order, member_status, volunteer_code, id_download_token, id_issued_at, card_template FROM users WHERE user_type = 'team' ORDER BY name ASC"),
@@ -73,7 +73,13 @@ async function loadContent(pool) {
       location: row.location,
       dateTime: row.date_time,
       description: row.description,
-      flyerImage: row.flyer_image || ""
+      flyerImage: row.flyer_image || "",
+      bannerEnabled: row.banner_enabled,
+      bannerMessage: row.banner_message || "",
+      bannerInfo: row.banner_info || "",
+      bannerCtaLabel: row.banner_cta_label || "",
+      bannerCtaUrl: row.banner_cta_url || "",
+      bannerDaysBefore: row.banner_days_before || 15
     })),
     programs: programsResult.rows.map((row) => ({
       id: row.id,
@@ -139,10 +145,10 @@ async function replaceContent(pool, content) {
     for (const event of events) {
       await client.query(
         `
-          INSERT INTO events (id, title, location, date_time, description, flyer_image)
-          VALUES ($1, $2, $3, $4, $5, $6)
+          INSERT INTO events (id, title, location, date_time, description, flyer_image, banner_enabled, banner_message, banner_info, banner_cta_label, banner_cta_url, banner_days_before)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         `,
-        [event.id, event.title, event.location, event.dateTime, event.description, event.flyerImage || ""]
+        [event.id, event.title, event.location, event.dateTime, event.description, event.flyerImage || "", event.bannerEnabled !== false, String(event.bannerMessage || "").slice(0, 180), String(event.bannerInfo || "").slice(0, 700), String(event.bannerCtaLabel || "").slice(0, 40), String(event.bannerCtaUrl || "").slice(0, 300), Math.min(60, Math.max(1, Number.parseInt(String(event.bannerDaysBefore || 15), 10) || 15))]
       );
     }
 
