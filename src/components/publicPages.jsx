@@ -942,14 +942,17 @@ export function SocialsPage({ socialLinks }) {
 export function EventAlertBanner({ events }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [trayPosition, setTrayPosition] = useState(null);
+  const [countdownNow, setCountdownNow] = useState(() => Date.now());
   const summaryRef = useRef(null);
   const closeTimerRef = useRef(null);
   const event = events[0];
   const announcementEvents = [...events, ...events];
   function countdownLabel(eventItem) {
-    const remaining = new Date(eventItem.dateTime).getTime() - Date.now();
-    const days = Math.max(0, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
-    return days === 0 ? "Today" : `In ${days} day${days === 1 ? "" : "s"}`;
+    const remaining = Math.max(0, new Date(eventItem.dateTime).getTime() - countdownNow);
+    const totalHours = Math.ceil(remaining / (60 * 60 * 1000));
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    return `${days} day${days === 1 ? "" : "s"} · ${hours} hour${hours === 1 ? "" : "s"}`;
   }
 
   const customHref = String(event.bannerCtaUrl || "").trim();
@@ -991,6 +994,11 @@ export function EventAlertBanner({ events }) {
   }, [detailsOpen]);
 
   useEffect(() => () => window.clearTimeout(closeTimerRef.current), []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setCountdownNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <aside className="event-alert-banner" aria-label={`Imminent event: ${event.title}`}>
