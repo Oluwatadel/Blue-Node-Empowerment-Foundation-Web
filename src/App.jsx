@@ -31,7 +31,7 @@ import {
   getCardsPerView,
   getRouteFromPath,
   getSelectedEvent,
-  getImminentEvent,
+  getImminentEvents,
   isUpcomingEvent,
   getSelectedProgram,
   navigateTo,
@@ -140,7 +140,7 @@ export default function App() {
     : "";
   const activeNavRoute = getActiveNavRoute(route);
   const isAdminRoute = route === "admin";
-  const imminentEvent = getImminentEvent(events, eventBannerNow);
+  const imminentEvents = getImminentEvents(events, eventBannerNow);
 
   useEffect(() => {
     const timer = window.setInterval(() => setEventBannerNow(Date.now()), 30_000);
@@ -787,7 +787,7 @@ export default function App() {
         onToggleMobileNav={toggleMobileNav}
         isAdminRoute={isAdminRoute}
       />
-      {isAdminRoute || !imminentEvent ? null : <EventAlertBanner event={imminentEvent} />}
+      {isAdminRoute || !imminentEvents.length ? null : <EventAlertBanner events={imminentEvents} />}
       {renderPage()}
       {isAdminRoute ? null : <SocialFooter socialLinks={socialLinks} />}
       {isAdminRoute ? null : <ChatWidget programs={programs} events={events} socialLinks={socialLinks} />}

@@ -3270,6 +3270,8 @@ main,
 .event-alert-marquee { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; }
 .event-alert-marquee > span { display: inline-flex; align-items: center; gap: 24px; min-width: max-content; padding-left: 100%; animation: event-alert-marquee 22s linear infinite; font-size: .92rem; font-weight: 750; }
 .event-alert-marquee b { color: #ffd9aa; }
+.event-alert-marquee-item { display: inline-flex; align-items: center; gap: 10px; }
+.event-alert-marquee-item > b:first-of-type { padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: .78em; }
 .event-alert-banner:hover .event-alert-marquee > span,
 .event-alert-banner:focus-within .event-alert-marquee > span { animation-play-state: paused; }
 .event-alert-details { position: relative; z-index: 1; flex: 0 0 auto; }

@@ -939,14 +939,19 @@ export function SocialsPage({ socialLinks }) {
   );
 }
 
-export function EventAlertBanner({ event }) {
+export function EventAlertBanner({ events }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [trayPosition, setTrayPosition] = useState(null);
   const summaryRef = useRef(null);
   const closeTimerRef = useRef(null);
-  const announcement = String(event.bannerMessage || "").trim() || `${event.title} · ${formatEventDate(event.dateTime)} · ${event.location}`;
-  const daysUntil = Math.max(0, Math.ceil((new Date(event.dateTime).getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
-  const countdownLabel = daysUntil === 0 ? "Today" : `In ${daysUntil} day${daysUntil === 1 ? "" : "s"}`;
+  const event = events[0];
+  const announcementEvents = [...events, ...events];
+  function countdownLabel(eventItem) {
+    const remaining = new Date(eventItem.dateTime).getTime() - Date.now();
+    const days = Math.max(0, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
+    return days === 0 ? "Today" : `In ${days} day${days === 1 ? "" : "s"}`;
+  }
+
   const customHref = String(event.bannerCtaUrl || "").trim();
   const href = /^https?:\/\//i.test(customHref) || (customHref.startsWith("/") && !customHref.startsWith("//"))
     ? customHref
@@ -990,9 +995,19 @@ export function EventAlertBanner({ event }) {
   return (
     <aside className="event-alert-banner" aria-label={`Imminent event: ${event.title}`}>
       <span className="event-alert-pulse" aria-hidden="true" />
-      <span className="event-alert-label">{countdownLabel}</span>
+      <span className="event-alert-label">Upcoming</span>
       <div className="event-alert-marquee" aria-hidden="true">
-        <span>{announcement}<b>✦</b>{announcement}<b>✦</b></span>
+        <span>{announcementEvents.map((eventItem, index) => {
+          const announcement = String(eventItem.bannerMessage || "").trim() || eventItem.title;
+          return (
+            <span className="event-alert-marquee-item" key={`${eventItem.id}-${index}`}>
+              <strong>{announcement}</strong>
+              <b>{countdownLabel(eventItem)}</b>
+              <span>{formatEventDate(eventItem.dateTime)} · {eventItem.location}</span>
+              <b aria-hidden="true">✦</b>
+            </span>
+          );
+        })}</span>
       </div>
       <div className="event-alert-details" onMouseEnter={openTray} onMouseLeave={scheduleTrayClose}>
         <button

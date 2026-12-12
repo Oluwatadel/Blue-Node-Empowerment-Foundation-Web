@@ -318,7 +318,7 @@ export function isUpcomingEvent(event, now = Date.now()) {
   return Number.isFinite(eventTime) && eventTime > now;
 }
 
-export function getImminentEvent(events = [], now = Date.now()) {
+export function getImminentEvents(events = [], now = Date.now()) {
   return [...(Array.isArray(events) ? events : [])]
     .filter((event) => {
       if (event?.bannerEnabled === false || !isUpcomingEvent(event, now)) return false;
@@ -326,7 +326,7 @@ export function getImminentEvent(events = [], now = Date.now()) {
       const days = Number.isFinite(Number(event.bannerDaysBefore)) ? Math.max(1, Number(event.bannerDaysBefore)) : 15;
       return eventTime - now <= days * 24 * 60 * 60 * 1000;
     })
-    .sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime))[0] || null;
+    .sort((left, right) => new Date(left.dateTime) - new Date(right.dateTime));
 }
 
 export function getCardsPerView(width) {
